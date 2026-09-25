@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Stand: 2.5.0 (unveröffentlicht). Nach Wichtigkeit sortiert.
+Stand: 2.5.0-beta2 (Pre-Release), 2.5.0 final steht aus. Nach Wichtigkeit sortiert.
 
 ## Vor einem Release
 
@@ -12,12 +12,6 @@ prüfte, die das Addon nicht mehr unterstützt. Der Publish-Workflow
 (`.github/workflows/publish-to-redaxo.yml`) bleibt und schiebt jeden Release
 zu redaxo.org.
 
-### Altes globals-Repo abschließen
-
-Erledigt am 2026-09-11: `marcohanke/globals` ist gelöscht, lokaler Checkout
-und Symlink ebenso. 2.4.0 wurde nie veröffentlicht, das erste Release dieser
-Reihe ist 2.5.0.
-
 ## Größere Themen, offen entschieden
 
 ### Import aus global_settings
@@ -28,7 +22,7 @@ Reihe ist 2.5.0.
   naheliegende Weg, ist aber keiner: `rex_yform_base_abstract::getDefinitions()`
   liefert `[]` und `action/php` überschreibt das nicht, sodass
   `rex_yform_manager_dataset::createForm()` der Action nie Werte übergibt
-  (`yform/lib/manager/dataset.php:701`). Ein Extension-Point-Listener wäre
+  (`rex_yform_manager_dataset::createForm()`). Ein Extension-Point-Listener wäre
   machbar, holt aber `eval` von importiertem Fremdcode ins AddOn — und ein
   Fehler darin blockiert künftig das Speichern der Domaineinstellungen. Der
   Code wird stattdessen in der Vorschau vollständig angezeigt.
@@ -68,7 +62,7 @@ eigener Umbau.
   bewusst offen gelassen, weil es Schreiben in fremde Rollen-Datensätze
   bedeutet. Die Domain-Zuordnung des Tabs wird beim Löschen dagegen
   mitentfernt.
-- **`Backend.php`** ist mit rund 1370 Zeilen mit Abstand die größte Datei und
+- **`Backend.php`** ist mit rund 1450 Zeilen mit Abstand die größte Datei und
   macht inzwischen Domains, Sprachen, Tabs, deren Domain-Zuordnung und das
   Rendern der Kontextzeile. Teilen ist überfällig — der Schnitt liegt nahe:
   Tabs und ihre Zuordnung auf der einen Seite, das Rendern der Oberfläche auf
@@ -77,7 +71,7 @@ eigener Umbau.
   `domain_id`/`clang_id`. Eine von Hand angelegte Tabelle mit diesem Muster
   würde als Tab gelten.
 - **Validatoren** laufen beim Speichern über den Datensatz — auf dem
-  Lese-Cache-Pfad wird bewusst direkt per `rex_sql` gelesen.
+  Lesepfad wird bewusst direkt per `rex_sql` gelesen.
 - **Alte Tab-Lesezeichen** werden umgeleitet: `PAGES_PREPARED` meldet jeden
   Slug als versteckte Seite an, `pages/redirect.php` schickt weiter auf
   `…/data&section=<slug>`. Kostet eine Seitenanmeldung pro Tab — ohne sie
@@ -88,8 +82,8 @@ eigener Umbau.
 
 ## Erledigt, nicht weiterverfolgen
 
-- Tests ins Repo holen — erledigt: `console domain-settings:test`, 70
-  Prüfungen in acht Suiten unter `lib/Tests/`, Infrastruktur in `lib/Test/`.
+- Tests ins Repo holen — erledigt: `console domain-settings:test`, neun
+  Suiten unter `lib/Tests/`, Infrastruktur in `lib/Test/`.
   Aufbau wie bei YForm: Console-Commands gegen die laufende Installation,
   ausgeliefert statt vom Release ausgeschlossen.
   Nachgewiesen, dass sie echte Fehler fangen: beim Schreiben der
