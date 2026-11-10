@@ -121,6 +121,9 @@ if (rex::isBackend()) {
             return;
         }
 
+        // The configured name, which package.yml has no way to read.
+        $page->setTitle(Backend::getNavigationTitle());
+
         $subpages = $page->getSubpages();
         $redirects = [];
         $subPath = rex_addon::get('yrewrite_domain_settings')->getPath('pages/redirect.php');

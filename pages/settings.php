@@ -51,6 +51,19 @@ if ('' !== $func) {
         } else {
             echo rex_view::warning(rex_i18n::msg('domain_settings_section_invalid'));
         }
+    } elseif ('navigation_title' === $func) {
+        // Empty brings the translated name back, in every backend language.
+        $title = trim(rex_post('navigation_title', 'string', ''));
+
+        if ('' === $title) {
+            $this->removeConfig('navigation_title');
+        } else {
+            $this->setConfig('navigation_title', $title);
+        }
+
+        // Redirected rather than reported right here: the main menu is
+        // rendered before this page, so it would still show the old name.
+        rex_response::sendRedirect(rex_url::currentBackendPage(['navigation_title_saved' => 1], false));
     } elseif ('rename' === $func) {
         $failed = 0;
         /** @var array<string, string> $labels */
@@ -106,6 +119,10 @@ if ('' !== $func) {
             echo rex_view::warning(rex_i18n::rawMsg('domain_settings_section_domain_orphaned', implode(', ', $orphaned)));
         }
     }
+}
+
+if (1 === rex_get('navigation_title_saved', 'int', 0)) {
+    echo rex_view::success(rex_i18n::msg('domain_settings_saved'));
 }
 
 // ---------------------------------------------------------------------- tabs
@@ -342,5 +359,29 @@ if (count($allDomains) > 1) {
 
 $fragment = new rex_fragment();
 $fragment->setVar('title', rex_i18n::msg('domain_settings_fallback_title'), false);
+$fragment->setVar('body', $body, false);
+echo $fragment->parse('core/page/section.php');
+
+// -------------------------------------------------------------- navigation
+// Shown as the placeholder rather than prefilled: an empty field then reads
+// as "the translated name", which is what saving it empty brings back.
+$navigationTitle = $this->getConfig('navigation_title');
+
+$body = '<p>' . rex_i18n::msg('domain_settings_navigation_notice') . '</p>'
+    . '<form action="' . rex_url::currentBackendPage() . '" method="post">'
+    . $hidden
+    . '<input type="hidden" name="func" value="navigation_title">'
+    . $csrf->getHiddenField()
+    . '<div class="form-group">'
+    . '<label for="domain-settings-navigation-title">' . rex_i18n::msg('domain_settings_navigation_label') . '</label>'
+    . '<input class="form-control" type="text" id="domain-settings-navigation-title" name="navigation_title"'
+    . ' value="' . rex_escape(is_string($navigationTitle) ? $navigationTitle : '') . '"'
+    . ' placeholder="' . rex_escape(rex_i18n::msg('domain_settings_title')) . '" maxlength="100">'
+    . '</div>'
+    . '<button class="btn btn-save" type="submit">' . rex_i18n::msg('domain_settings_save') . '</button>'
+    . '</form>';
+
+$fragment = new rex_fragment();
+$fragment->setVar('title', rex_i18n::msg('domain_settings_navigation_title'), false);
 $fragment->setVar('body', $body, false);
 echo $fragment->parse('core/page/section.php');

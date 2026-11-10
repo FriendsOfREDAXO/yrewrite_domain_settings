@@ -361,6 +361,22 @@ final class Backend
     }
 
     /**
+     * Name of the addon in the main menu and above its pages, as HTML.
+     *
+     * An admin can replace the translated name on the settings page. Escaped
+     * here because the main menu prints page titles as they are
+     * (core/fragments/core/navigations/main.php).
+     */
+    public static function getNavigationTitle(): string
+    {
+        $title = rex_addon::get(DomainSettings::ADDON)->getConfig('navigation_title');
+
+        return is_string($title) && '' !== $title
+            ? rex_escape($title)
+            : rex_i18n::msg('domain_settings_title');
+    }
+
+    /**
      * Sections the current user may edit.
      *
      * Uses YForm's own table permission, so every section shows up in the role

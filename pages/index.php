@@ -6,6 +6,8 @@
  * @var rex_addon $this
  */
 
-echo rex_view::title(rex_i18n::msg('domain_settings_title'));
+use FriendsOfRedaxo\DomainSettings\Backend;
+
+echo rex_view::title(Backend::getNavigationTitle());
 
 rex_be_controller::includeCurrentPageSubPath();

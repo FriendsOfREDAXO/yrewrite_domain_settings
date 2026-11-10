@@ -3,6 +3,19 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Hinzugefügt
+
+- Einstellungen: **Name in der Navigation** — ersetzt „Domaineinstellungen"
+  im Hauptmenü und in der Seitenüberschrift, für alle Backend-Sprachen. Leer
+  gelassen gilt wieder der übersetzte Name.
+
+### Geändert
+
+- Menü-Icon `fa-layer-group` statt `fa-globe` — das Addon pflegt globale
+  Daten, die Domains sind nur ein Teil davon
+
 ## [2.5.0-beta2] — 2026-09-11
 
 Zweite Testversion: beta1 plus das Deinstallieren und die nachgezogene
