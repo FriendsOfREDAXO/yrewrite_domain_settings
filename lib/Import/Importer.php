@@ -28,7 +28,7 @@ use function in_array;
 class Importer
 {
     /** Columns that carry the addon's own structure and never come from a field. */
-    private const STRUCTURAL_COLUMNS = ['id', 'domain_id', 'clang_id'];
+    public const STRUCTURAL_COLUMNS = ['id', 'domain_id', 'clang_id'];
 
     public function __construct(
         private readonly Mapper $mapper = new Mapper(),
@@ -202,9 +202,11 @@ class Importer
         }
 
         $values = [];
+        // A field whose creation failed has no column to write to.
+        $columns = array_column(rex_sql::showColumns($table), 'name');
 
         foreach ($plan as $mapped) {
-            if (!$mapped->carriesValue()) {
+            if (!$mapped->carriesValue() || !in_array($mapped->source->getKey(), $columns, true)) {
                 continue;
             }
 

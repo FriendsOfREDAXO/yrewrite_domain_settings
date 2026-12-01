@@ -110,3 +110,4 @@ domain_settings_import_error_field = Feld "{0}" konnte nicht angelegt werden: {1
 domain_settings_import_error_no_target = Bitte einen Ziel-Tab wählen oder einen Namen für einen neuen Tab angeben.
 domain_settings_import_error_create = Der neue Tab konnte nicht angelegt werden. Der Name ist eventuell schon vergeben.
 domain_settings_import_nothing_planned = Es gibt nichts zu importieren.
+domain_settings_import_note_reserved = Der Feldname "{0}" ist reserviert - das Feld in global_settings umbenennen und erneut importieren.

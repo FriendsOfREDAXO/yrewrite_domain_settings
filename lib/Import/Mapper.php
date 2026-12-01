@@ -29,6 +29,11 @@ class Mapper
 
     public function map(SourceField $field): MappedField
     {
+        // Such a field would write into the columns that tell the rows apart.
+        if (in_array(strtolower($field->getKey()), Importer::STRUCTURAL_COLUMNS, true)) {
+            return $this->skip($field, rex_i18n::msg('domain_settings_import_note_reserved', $field->getKey()));
+        }
+
         return match ($field->typeId) {
             SourceField::TYPE_TEXT => $this->simple($field, 'text'),
             SourceField::TYPE_TEXTAREA => $this->simple($field, 'textarea'),
