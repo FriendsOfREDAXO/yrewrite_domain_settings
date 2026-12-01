@@ -183,10 +183,10 @@ final class SectionDomainsSuite extends AbstractSuite
     {
         $domains = array_keys(Backend::getAllDomains());
 
-        $this->assign('rex_article', [$domains[0]]);
+        $this->assign(rex::getTable('article'), [$domains[0]]);
         $this->assign('does_not_exist', [$domains[0]]);
 
-        Assert::false(array_key_exists('rex_article', Backend::getSectionDomains()), 'rex_article');
+        Assert::false(array_key_exists(rex::getTable('article'), Backend::getSectionDomains()), 'rex_article');
         Assert::false(array_key_exists('does_not_exist', Backend::getSectionDomains()), 'unknown table');
     }
 
@@ -639,7 +639,7 @@ final class SectionDomainsSuite extends AbstractSuite
      */
     public function testSectionHasValuesRefusesForeignTables(): void
     {
-        Assert::false(Backend::sectionHasValues('rex_article', Fixtures::DOMAIN_ID));
+        Assert::false(Backend::sectionHasValues(rex::getTable('article'), Fixtures::DOMAIN_ID));
         Assert::false(Backend::sectionHasValues('does_not_exist', Fixtures::DOMAIN_ID));
     }
 

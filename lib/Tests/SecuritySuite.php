@@ -23,10 +23,10 @@ class SecuritySuite extends AbstractSuite
      */
     public function testDeleteRefusesForeignTables(): void
     {
-        Assert::false(Backend::isSectionDeletable('rex_article'), 'rex_article must not be deletable');
-        Assert::false(Backend::deleteSection('rex_article'), 'deleteSection must refuse a foreign table');
+        Assert::false(Backend::isSectionDeletable(rex::getTable('article')), 'rex_article must not be deletable');
+        Assert::false(Backend::deleteSection(rex::getTable('article')), 'deleteSection must refuse a foreign table');
 
-        $exists = rex_sql::factory()->getArray("SHOW TABLES LIKE 'rex_article'");
+        $exists = rex_sql::factory()->getArray('SHOW TABLES LIKE ?', [rex::getTable('article')]);
         Assert::false([] === $exists, 'rex_article must still exist');
     }
 
@@ -98,7 +98,7 @@ class SecuritySuite extends AbstractSuite
         try {
             foreach (['yform/manager/data_edit', 'yform/manager/data_import'] as $page) {
                 Assert::true(Backend::isDataPageRestricted($page, $table), $page);
-                Assert::false(Backend::isDataPageRestricted($page, 'rex_article'), 'foreign tables are not ours to guard');
+                Assert::false(Backend::isDataPageRestricted($page, rex::getTable('article')), 'foreign tables are not ours to guard');
             }
 
             Assert::false(Backend::isDataPageRestricted('yform/manager/table_field', $table));
@@ -120,7 +120,7 @@ class SecuritySuite extends AbstractSuite
      */
     public function testVisibilityRefusesForeignTables(): void
     {
-        Assert::false(Backend::isSectionVisibleForDomain('rex_article', 1));
+        Assert::false(Backend::isSectionVisibleForDomain(rex::getTable('article'), 1));
         Assert::false(Backend::isSectionVisibleForDomain('does_not_exist', 1));
     }
 

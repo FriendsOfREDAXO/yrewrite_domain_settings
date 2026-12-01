@@ -94,9 +94,8 @@ class TestCommand extends rex_console_command
                 $suite->setUpBeforeClass();
 
                 foreach ($this->testMethods($class) as $method) {
-                    $suite->setUp();
-
                     try {
+                        $suite->setUp();
                         $suite->{$method}();
                         $io->writeln('  <info>ok</info>   ' . $this->humanise($method));
                         ++$passed;
