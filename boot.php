@@ -6,6 +6,7 @@
  * @var rex_addon $this
  */
 
+use FriendsOfRedaxo\Api\Auth\BearerAuth;
 use FriendsOfRedaxo\Api\RouteCollection;
 use FriendsOfRedaxo\DomainSettings\Backend;
 use FriendsOfRedaxo\DomainSettings\DomainSettings;
@@ -303,7 +304,9 @@ if (rex::isBackend()) {
 // than declared as a dependency: the addon works without it, and because this
 // runs on every request the routes appear as soon as api is installed - no
 // reinstall of this addon needed.
-if (rex_addon::get('api')->isAvailable()) {
+// BearerAuth is missing in early api versions, and without it every request
+// would end in a fatal error.
+if (rex_addon::get('api')->isAvailable() && class_exists(BearerAuth::class)) {
     RouteCollection::registerRoutePackage(
         new Values(),
     );

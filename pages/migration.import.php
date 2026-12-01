@@ -35,8 +35,15 @@ if (in_array($func, ['import_preview', 'import_run'], true)) {
         echo rex_view::warning(rex_i18n::msg('domain_settings_copy_invalid'));
     } elseif ('new' !== $target && !isset($importSections[$target])) {
         echo rex_view::warning(rex_i18n::msg('domain_settings_import_error_no_target'));
+    } elseif ('new' !== $target && !isset(Backend::getSections($importDomainId)[$target])) {
+        echo rex_view::warning(rex_i18n::msg('domain_settings_import_error_target_domain'));
     } elseif ('new' === $target && '' === $targetNew) {
         echo rex_view::warning(rex_i18n::msg('domain_settings_import_error_no_target'));
+    } elseif ([] !== $nameErrors = $importer->getNameErrors($importer->plan())) {
+        // Checked here as well so that no new tab is created for nothing.
+        foreach ($nameErrors as $error) {
+            echo rex_view::warning(rex_escape($error));
+        }
     } elseif ('import_preview' === $func) {
         $showPreview = true;
     } else {

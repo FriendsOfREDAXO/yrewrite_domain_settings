@@ -30,6 +30,9 @@ class Importer
     /** Columns that carry the addon's own structure and never come from a field. */
     public const STRUCTURAL_COLUMNS = ['id', 'domain_id', 'clang_id'];
 
+    /** Longest column name MySQL and MariaDB accept. */
+    private const MAX_NAME_LENGTH = 64;
+
     public function __construct(
         private readonly Mapper $mapper = new Mapper(),
     ) {}
@@ -69,6 +72,44 @@ class Importer
     }
 
     /**
+     * Field names the target table cannot take, as translated messages.
+     *
+     * Known before anything is written - once the section has been cleared,
+     * stopping is too late.
+     *
+     * @param list<MappedField> $plan
+     *
+     * @return list<string>
+     */
+    public function getNameErrors(array $plan): array
+    {
+        $errors = [];
+        $seen = [];
+
+        foreach ($plan as $mapped) {
+            if ($mapped->isSkipped()) {
+                continue;
+            }
+
+            $name = $mapped->source->getKey();
+            // MySQL compares column names case-insensitively.
+            $key = strtolower($name);
+
+            if ('' === trim($name)) {
+                $errors[] = rex_i18n::rawMsg('domain_settings_import_error_name_empty', $mapped->source->name);
+            } elseif (mb_strlen($name) > self::MAX_NAME_LENGTH) {
+                $errors[] = rex_i18n::rawMsg('domain_settings_import_error_name_long', $name, self::MAX_NAME_LENGTH);
+            } elseif (isset($seen[$key])) {
+                $errors[] = rex_i18n::rawMsg('domain_settings_import_error_name_duplicate', $name);
+            }
+
+            $seen[$key] = true;
+        }
+
+        return $errors;
+    }
+
+    /**
      * Writes fields and values into the given section.
      *
      * Replaces: every field of the target section is removed first, along with
@@ -91,6 +132,16 @@ class Importer
 
         if ([] === $plan) {
             $result->addError(rex_i18n::msg('domain_settings_import_error_nothing_to_do'));
+
+            return $result;
+        }
+
+        $nameErrors = $this->getNameErrors($plan);
+
+        if ([] !== $nameErrors) {
+            foreach ($nameErrors as $error) {
+                $result->addError($error);
+            }
 
             return $result;
         }

@@ -114,7 +114,7 @@ class Mapper
         // whatever the dropdown happens to show. A founding year is exactly
         // the kind of date that falls outside.
         if (in_array($type, ['date', 'datetime'], true)) {
-            $extra['year_start'] = '-100';
+            $extra['year_start'] = '1800';
             $extra['year_end'] = '+10';
         }
 
