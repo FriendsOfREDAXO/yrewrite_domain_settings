@@ -133,6 +133,21 @@ if ($tableExisted && !$hadClangColumn) {
     // language means someone changed the languages of the domain.
     $columnDefaults = array_column(rex_sql::showColumns($table), 'default', 'name');
 
+    // Merely opening the page used to create a row of column defaults.
+    $hasContent = static function (array $row) use ($columnDefaults): bool {
+        foreach ($row as $column => $value) {
+            if (!in_array($column, ['id', 'domain_id', 'clang_id'], true)
+                && null !== $value
+                && '' !== $value
+                && (string) $value !== (string) ($columnDefaults[$column] ?? '')
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    };
+
     foreach ($ownClangIds as $domainId => $clangId) {
         $select = 'SELECT * FROM ' . $table . ' WHERE domain_id = :domain AND clang_id = :clang';
         $source = $sql->getArray($select, ['domain' => $domainId, 'clang' => $startClangId]);
@@ -142,16 +157,18 @@ if ($tableExisted && !$hadClangColumn) {
             continue;
         }
 
-        // Merely opening the page used to create a row of column defaults. One
-        // that holds nothing else gives way, one with content always stays.
-        foreach ($target[0] ?? [] as $column => $value) {
-            if (!in_array($column, ['id', 'domain_id', 'clang_id'], true)
-                && null !== $value
-                && '' !== $value
-                && (string) $value !== (string) ($columnDefaults[$column] ?? '')
-            ) {
-                continue 2;
+        // A row without content gives way, one with content always stays. The
+        // old values are kept as well and can be copied on the migration page.
+        if ($hasContent($target[0] ?? [])) {
+            if ($hasContent($source[0])) {
+                rex_logger::factory()->warning(
+                    'yrewrite_domain_settings: domain ' . $domainId . ' has values in language ' . $startClangId
+                    . ', which it does not serve, and in language ' . $clangId . '. Both were kept, only language '
+                    . $clangId . ' is read. Copy the old values on the migration page if they are still needed.',
+                );
             }
+
+            continue;
         }
 
         $sql->transactional(static function () use ($sql, $table, $domainId, $clangId, $startClangId): void {
