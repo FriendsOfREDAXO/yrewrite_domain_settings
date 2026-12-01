@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Stand: 2.5.0-beta2 (Pre-Release), 2.5.0 final steht aus. Nach Wichtigkeit sortiert.
+Stand: 3.0.0-beta1 (Pre-Release), 3.0.0 final steht aus. Nach Wichtigkeit sortiert.
 
 ## Vor einem Release
 
