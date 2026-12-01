@@ -5,6 +5,37 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Breaking Changes beim Update von 2.3.0
+
+- **Rollen anpassen:** Redakteure brauchen das neue Recht „Domaineinstellungen
+  bearbeiten" (`yrewrite_domain_settings[]`) **und** ihre Domains in der Rolle.
+  Ohne beides kommen sie nach dem Update nicht mehr an die Werte; Admins sind
+  nicht betroffen.
+- **Neuer Ort:** Gepflegt wird im Menü unter **Domaineinstellungen**. YForms
+  Tabellenseite bleibt für diese Tabellen Admins vorbehalten, Nicht-Admins
+  werden umgeleitet — das gilt auch für Relations-Popups auf diese Tabellen.
+
+### Behoben
+
+- Domain- und Sprachrechte ließen sich über YForms Datenseite umgehen
+- Update von 2.3.0: Domains, die die Startsprache nicht führen, verloren ihre
+  Werte aus dem Blick; Beta-Instanzen werden einmalig nachgezogen. Doppelte
+  Datensätze brechen das Update ab, bevor etwas geändert wird
+- Das Öffnen einer Sprache legte eine Zeile an und schaltete geerbte Checkboxen
+  ab; die Zeile entsteht jetzt beim Speichern
+- `yrewrite_domain_settings::getValue()` liefert leere Felder sowie `id` und
+  `domain_id` wieder wie in 2.3.0
+- Ein Tab, dessen Domain gelöscht wurde, lässt sich wieder zuordnen
+- Werte auf Domain 0 und in nicht mehr geführten Sprachen lassen sich über
+  **Daten übertragen** kopieren
+- Einstellungen: leere Domain-Auswahl heißt „alle Domains", `translate:`-Namen
+  bleiben beim Speichern erhalten, doppelte Feldnamen werden vollständig
+  gemeldet, ein Tab übernimmt keine fremde Datenbanktabelle
+- REST: `PATCH` funktioniert ohne angelegte Domain und lehnt Arrays, Objekte
+  und `null` mit 400 ab, statt das Feld zu leeren
+- Import: Felder namens `id`, `domain_id` oder `clang_id` werden übersprungen,
+  Werte ohne zugehörige Spalte nicht geschrieben
+
 ### Hinzugefügt
 
 - Einstellungen: **Name in der Navigation** — ersetzt „Domaineinstellungen"

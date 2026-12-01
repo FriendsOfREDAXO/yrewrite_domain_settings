@@ -9,8 +9,15 @@ Ausgegeben werden die Werte über eine PHP-API oder eine Template-Variable.
 
 ## Umstieg von 2.3.0
 
-Das Update ist ein Klick, anzupassen gibt es nichts: Es enthält keine Breaking
-Changes, und die Umstellung der Daten läuft automatisch.
+> [!IMPORTANT]
+> **Breaking Changes — nach dem Update die Rollen anpassen.** Redakteure
+> brauchen das neue Recht „Domaineinstellungen bearbeiten"
+> (`yrewrite_domain_settings[]`) **und** ihre Domains in der Rolle, sonst
+> kommen sie nicht mehr an die Werte. Gepflegt wird im Menü unter
+> **Domaineinstellungen**; YForms Tabellenseite bleibt für diese Tabellen
+> Admins vorbehalten, auch in Relations-Popups.
+
+Die Umstellung der Daten läuft automatisch.
 
 **Neu sind zwei Dinge:** Werte können je **Sprache** gepflegt werden, und die
 Felder lassen sich auf mehrere **Tabs** verteilen. Beides ist optional. Wer
@@ -119,7 +126,7 @@ Aufrufer `rex_escape()` selbst.
 Ist ein Schlüssel unbekannt, kommt `null` zurück beziehungsweise der übergebene
 Standardwert. Im Debug-Modus erscheint stattdessen ein sichtbares `{{ key }}`.
 
-Die API benötigt weder einen aktuellen Artikel noch yrewrite und funktioniert
+Die API benötigt keinen aktuellen Artikel und funktioniert
 deshalb auch in Cronjobs, Console-Commands und E-Mail-Templates.
 
 ## Rechte
@@ -168,7 +175,7 @@ Werte über HTTP bereit, mit aufgelöster Fallback-Kette:
 GET   /api/domain-settings              alle Tabs
 GET   /api/domain-settings/<tab>        ein Tab
 PATCH /api/domain-settings/<tab>        Werte ändern
-      ?domain_id=1&clang_id=2           beides optional
+      ?domain_id=1&clang_id=2           optional, domain_id bei PATCH Pflicht
 ```
 
 ```json
@@ -178,7 +185,8 @@ PATCH /api/domain-settings/<tab>        Werte ändern
 }
 ```
 
-Ohne Parameter gelten die erste Domain und die Startsprache. Ein Tab, der der
+Beim Lesen gelten ohne Parameter die erste Domain und deren Fallback-Sprache.
+Ohne angelegte Domain ist `domain_id` auch bei `PATCH` entbehrlich. Ein Tab, der der
 angefragten Domain nicht zugeordnet ist, liefert nichts; `meta.assigned` sagt,
 ob ein leeres `data` daran liegt.
 
@@ -198,7 +206,7 @@ Feld steht damit sofort zur Verfügung.
 - YForm ^5.0
 - yrewrite ^2.5
 
-Ohne yrewrite oder ohne angelegte Domain läuft alles auf Domain 0 — das Addon
+Ohne angelegte yrewrite-Domain läuft alles auf Domain 0 — das Addon
 verhält sich dann wie eine Sammlung globaler Werte.
 
 ## Entwicklung
