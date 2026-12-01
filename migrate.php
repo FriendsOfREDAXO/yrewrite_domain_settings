@@ -131,18 +131,39 @@ if ($tableExisted && !$hadClangColumn) {
     // Earlier versions put every row on the start language, where a domain
     // that does not serve it never reads. Once only: later on a row in such a
     // language means someone changed the languages of the domain.
-    foreach ($ownClangIds as $domainId => $clangId) {
-        $target = $sql->getArray(
-            'SELECT id FROM ' . $table . ' WHERE domain_id = :domain AND clang_id = :clang',
-            ['domain' => $domainId, 'clang' => $clangId],
-        );
+    $columnDefaults = array_column(rex_sql::showColumns($table), 'default', 'name');
 
-        if ([] === $target) {
+    foreach ($ownClangIds as $domainId => $clangId) {
+        $select = 'SELECT * FROM ' . $table . ' WHERE domain_id = :domain AND clang_id = :clang';
+        $source = $sql->getArray($select, ['domain' => $domainId, 'clang' => $startClangId]);
+        $target = $sql->getArray($select, ['domain' => $domainId, 'clang' => $clangId]);
+
+        if ([] === $source) {
+            continue;
+        }
+
+        // Merely opening the page used to create a row of column defaults. One
+        // that holds nothing else gives way, one with content always stays.
+        foreach ($target[0] ?? [] as $column => $value) {
+            if (!in_array($column, ['id', 'domain_id', 'clang_id'], true)
+                && null !== $value
+                && '' !== $value
+                && (string) $value !== (string) ($columnDefaults[$column] ?? '')
+            ) {
+                continue 2;
+            }
+        }
+
+        $sql->transactional(static function () use ($sql, $table, $domainId, $clangId, $startClangId): void {
+            $sql->setQuery(
+                'DELETE FROM ' . $table . ' WHERE domain_id = :domain AND clang_id = :clang',
+                ['domain' => $domainId, 'clang' => $clangId],
+            );
             $sql->setQuery(
                 'UPDATE ' . $table . ' SET clang_id = :clang WHERE domain_id = :domain AND clang_id = :start',
                 ['clang' => $clangId, 'domain' => $domainId, 'start' => $startClangId],
             );
-        }
+        });
     }
 }
 

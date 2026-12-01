@@ -19,13 +19,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 - Domain- und Sprachrechte ließen sich über YForms Datenseite umgehen
 - Update von 2.3.0: Domains, die die Startsprache nicht führen, verloren ihre
-  Werte aus dem Blick; Beta-Instanzen werden einmalig nachgezogen. Doppelte
-  Datensätze brechen das Update ab, bevor etwas geändert wird
+  Werte aus dem Blick; Beta-Instanzen werden einmalig nachgezogen, leere
+  Zeilen aus bloßem Öffnen geben dabei nach. Doppelte Datensätze brechen das Update ab, bevor etwas geändert wird
 - Das Öffnen einer Sprache legte eine Zeile an und schaltete geerbte Checkboxen
   ab; die Zeile entsteht jetzt beim Speichern
 - `yrewrite_domain_settings::getValue()` liefert leere Felder sowie `id` und
   `domain_id` wieder wie in 2.3.0
-- Ein Tab, dessen Domain gelöscht wurde, lässt sich wieder zuordnen
+- Ein Tab, dessen Domain gelöscht wurde, lässt sich wieder zuordnen, und alle
+  Domains anzukreuzen hebt eine bestehende Begrenzung auf
 - Werte auf Domain 0 und in nicht mehr geführten Sprachen lassen sich über
   **Daten übertragen** kopieren
 - Einstellungen: leere Domain-Auswahl heißt „alle Domains", `translate:`-Namen
