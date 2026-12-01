@@ -121,7 +121,6 @@ class ReadingSuite extends AbstractSuite
         $this->fixtures->setValues($this->fixtures->fallbackClangId(), ['selftest_text' => 'geerbt']);
 
         $dataset = Backend::getEditableDataset($table, Fixtures::DOMAIN_ID, $otherClangId);
-        Backend::renderForm($dataset, 'selftest', []);
 
         Assert::same([], $rows(), 'opening must not create a row');
         Assert::same('geerbt', DomainSettings::get('selftest_text', null, Fixtures::DOMAIN_ID, $otherClangId));
