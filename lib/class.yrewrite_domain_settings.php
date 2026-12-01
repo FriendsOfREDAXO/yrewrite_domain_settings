@@ -57,7 +57,9 @@ class yrewrite_domain_settings
             $missing = new stdClass();
             $value = DomainSettings::get($key, $missing);
 
-            return $value === $missing ? null : $value;
+            // An empty field is '' and the structural columns are readable,
+            // both as in 2.3.0 - the current API knows neither.
+            return $value === $missing ? self::getRow()[$key] ?? null : $value;
         }
 
         $row = self::getRow();
@@ -139,12 +141,14 @@ class yrewrite_domain_settings
             return $fallbackRow;
         }
 
+        $stored = $row;
+
         foreach ($row as $key => $value) {
             if (null === $value || '' === $value) {
                 unset($row[$key]);
             }
         }
 
-        return $row + $fallbackRow;
+        return $row + $fallbackRow + $stored;
     }
 }

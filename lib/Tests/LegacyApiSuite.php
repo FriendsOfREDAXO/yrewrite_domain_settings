@@ -14,6 +14,7 @@ use rex_var;
 use rex_yrewrite_domains_perm;
 use yrewrite_domain_settings;
 
+use function in_array;
 use function is_array;
 use function is_scalar;
 
@@ -120,6 +121,19 @@ final class LegacyApiSuite extends AbstractSuite
             // The assertion narrows the type, so the cast below is safe.
             Assert::true(is_scalar($domainInRow), 'domain_id is a scalar');
             Assert::same($domainId, (int) $domainInRow);
+
+            // Everything in the row is readable by key, empty fields included.
+            foreach ($row as $key => $value) {
+                if (null === $value || '' === $value || in_array($key, ['id', 'domain_id'], true)) {
+                    $read = yrewrite_domain_settings::getValue((string) $key);
+                    // Another tab may fill a field of the same name.
+                    if (null === $value || '' === $value) {
+                        Assert::true($read === $value || (is_scalar($read) && '' !== (string) $read), (string) $key);
+                    } else {
+                        Assert::same($value, $read, (string) $key);
+                    }
+                }
+            }
         } finally {
             $this->removeCreatedRow();
         }
