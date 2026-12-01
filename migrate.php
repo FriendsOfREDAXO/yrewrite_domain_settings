@@ -162,9 +162,10 @@ if ($tableExisted && !$hadClangColumn) {
         if ($hasContent($target[0] ?? [])) {
             if ($hasContent($source[0])) {
                 rex_logger::factory()->warning(
-                    'yrewrite_domain_settings: domain ' . $domainId . ' has values in language ' . $startClangId
-                    . ', which it does not serve, and in language ' . $clangId . '. Both were kept, only language '
-                    . $clangId . ' is read. Copy the old values on the migration page if they are still needed.',
+                    'yrewrite_domain_settings: domain {domain} has values in language {old}, which it does not serve,'
+                    . ' and in language {new}. Both were kept, only language {new} is read. Copy the old values on'
+                    . ' the migration page if they are still needed.',
+                    ['domain' => $domainId, 'old' => $startClangId, 'new' => $clangId],
                 );
             }
 
