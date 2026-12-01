@@ -5,6 +5,17 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Behoben
+
+- Update von einer Beta: Stehen Werte in der Startsprache und in der eigenen
+  Sprache einer Domain, meldet das Systemlog, welche nicht mehr gelesen werden
+- Import: Zur Wahl stehen nur Tabs der Ziel-Domain. Leere, doppelte und zu
+  lange Feldnamen brechen ab, bevor der Ziel-Tab geleert wird
+- Import: Datumsfelder bieten Jahre ab 1800 an, ältere Werte als 100 Jahre
+  gingen sonst beim Speichern verloren
+- Ein api-Addon ohne Bearer-Authentifizierung legt die Website nicht mehr lahm
+- Speichern und wechseln: Ein Zeilenumbruch am Ende des Ziels wird abgelehnt
+
 ## [3.0.0-beta1] — 2026-12-01
 
 Erste Testversion von 3.0.0. Enthält alles aus 2.4.0 und 2.5.0 (unten), die nie
@@ -19,7 +30,7 @@ final erschienen sind.
 - **Neuer Ort:** Gepflegt wird im Menü unter **Domaineinstellungen**. YForms
   Tabellenseite bleibt für diese Tabellen Admins vorbehalten, Nicht-Admins
   werden umgeleitet — das gilt auch für Relations-Popups auf diese Tabellen.
-- **Anforderungen:** REDAXO ^5.17, PHP ^8.1, YForm ^5.0.
+- **Anforderungen:** REDAXO ^5.17, PHP ^8.1, YForm ^5.0, YRewrite ^2.5.
 - **Deinstallieren löscht die Werte:** Die Wertetabellen werden dabei entfernt.
 
 ### Behoben
