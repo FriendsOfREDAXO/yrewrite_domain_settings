@@ -2,11 +2,14 @@
 
 namespace FriendsOfRedaxo\DomainSettings\Tests;
 
+use FriendsOfRedaxo\DomainSettings\Import\Importer;
 use FriendsOfRedaxo\DomainSettings\Import\MappedField;
 use FriendsOfRedaxo\DomainSettings\Import\Mapper;
 use FriendsOfRedaxo\DomainSettings\Import\SourceField;
 use FriendsOfRedaxo\DomainSettings\Test\AbstractSuite;
 use FriendsOfRedaxo\DomainSettings\Test\Assert;
+
+use function count;
 
 /**
  * Translating global_settings definitions and values into YForm's shape.
@@ -166,6 +169,32 @@ class ImportSuite extends AbstractSuite
 
         Assert::same('1999-05-17', $this->mapper->convertValue($date, $timestamp));
         Assert::same('1999-05-17 14:30:00', $this->mapper->convertValue($datetime, $timestamp));
+    }
+
+    /** YForm's year dropdown has to offer every year an import may bring along. */
+    public function testHistoricalYearsStaySelectable(): void
+    {
+        foreach ([SourceField::TYPE_DATE, SourceField::TYPE_DATETIME] as $typeId) {
+            $mapped = $this->mapper->map(new SourceField(name: 'glob_founded', title: 'x', typeId: $typeId));
+
+            Assert::same('1800', $mapped->definition['year_start']);
+        }
+    }
+
+    /** Names the table cannot take stop the import before it clears anything. */
+    public function testUnusableNamesAreReported(): void
+    {
+        $plan = fn (string ...$names): array => array_map(
+            fn (string $name) => $this->mapper->map(new SourceField(name: $name, title: 'x', typeId: SourceField::TYPE_TEXT)),
+            array_values($names),
+        );
+        $importer = new Importer();
+
+        Assert::same(0, count($importer->getNameErrors($plan('glob_a', 'glob_b', 'glob_' . str_repeat('x', 64)))));
+        Assert::same(1, count($importer->getNameErrors($plan('glob_a', 'A'))), 'duplicate');
+        Assert::same(1, count($importer->getNameErrors($plan('glob_'))), 'empty');
+        Assert::same(1, count($importer->getNameErrors($plan('glob_' . str_repeat('x', 65)))), 'too long');
+        Assert::same(0, count($importer->getNameErrors($plan('glob_id', 'id'))), 'skipped fields are never created');
     }
 
     /**
