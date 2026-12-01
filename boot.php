@@ -219,6 +219,25 @@ if (rex::isBackend()) {
     });
 }
 
+// YForm's own data page knows table permissions, but neither domains nor
+// languages: whoever may edit a tab would see and change the values of every
+// domain there. "hidden" only takes the table out of the menu, so everyone but
+// admins is sent to the page that applies those permissions.
+if (rex::isBackend()) {
+    rex_extension::register('PAGE_CHECKED', static function (rex_extension_point $ep): void {
+        $page = $ep->getSubject();
+        $table = rex_request('table_name', 'string', '');
+
+        if (!is_string($page) || !Backend::isDataPageRestricted($page, $table)) {
+            return;
+        }
+
+        rex_response::sendRedirect(rex_url::backendPage('yrewrite_domain_settings/data', [
+            'section' => Backend::sectionSlug($table),
+        ], false));
+    });
+}
+
 // The same two columns from the other side: YForm offers to turn every column
 // without a field into one. A form supplying domain_id or clang_id would let a
 // crafted post write into another domain, so the offer is taken off the page

@@ -9,6 +9,7 @@ use FriendsOfRedaxo\DomainSettings\Test\Assert;
 use rex;
 use rex_config;
 use rex_sql;
+use rex_user;
 use rex_var;
 
 /**
@@ -81,6 +82,33 @@ class SecuritySuite extends AbstractSuite
         } finally {
             rex::setProperty('user', $user);
         }
+    }
+
+    /** YForm's data page knows no domains, so only admins may use it on our tables. */
+    public function testYFormsDataPageIsLeftToAdmins(): void
+    {
+        $table = $this->fixtures->table();
+        $previous = rex::getUser();
+
+        $sql = rex_sql::factory();
+        $sql->setValue('admin', 0);
+        $sql->setValue('role', '');
+        rex::setProperty('user', new rex_user($sql));
+
+        try {
+            foreach (['yform/manager/data_edit', 'yform/manager/data_import'] as $page) {
+                Assert::true(Backend::isDataPageRestricted($page, $table), $page);
+                Assert::false(Backend::isDataPageRestricted($page, 'rex_article'), 'foreign tables are not ours to guard');
+            }
+
+            Assert::false(Backend::isDataPageRestricted('yform/manager/table_field', $table));
+        } finally {
+            rex::setProperty('user', $previous);
+        }
+
+        $this->fixtures->withAdminUser(static function () use ($table): void {
+            Assert::false(Backend::isDataPageRestricted('yform/manager/data_edit', $table), 'admins keep the page');
+        });
     }
 
     /**

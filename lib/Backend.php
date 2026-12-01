@@ -1429,6 +1429,19 @@ final class Backend
     }
 
     /**
+     * Whether YForm's own data page is off limits for the current user.
+     *
+     * It applies neither domain nor language permissions, so on our tables it
+     * is left to admins.
+     */
+    public static function isDataPageRestricted(string $page, string $table): bool
+    {
+        return in_array($page, ['yform/manager/data_edit', 'yform/manager/data_import'], true)
+            && array_key_exists($table, self::getAllSections())
+            && true !== rex::getUser()?->isAdmin();
+    }
+
+    /**
      * Whether a section holds any value for the given domain.
      *
      * Used before taking a domain away from a section: the rows stay behind
