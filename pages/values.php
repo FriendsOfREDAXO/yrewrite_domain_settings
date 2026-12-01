@@ -158,7 +158,7 @@ if ($saved) {
     // The value comes from the page, so it is checked rather than trusted: a
     // relative backend link and nothing else. That rules out another host, a
     // protocol-relative "//evil", and a header injected through a newline.
-    if (1 === preg_match('#^index\.php\?[A-Za-z0-9_\-=&;%./+]*$#', $goto)) {
+    if (1 === preg_match('#\Aindex\.php\?[A-Za-z0-9_\-=&;%./+]*\z#', $goto)) {
         rex_response::sendRedirect($goto);
     }
 }
