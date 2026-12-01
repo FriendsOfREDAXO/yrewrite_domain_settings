@@ -1488,20 +1488,20 @@ final class Backend
             }
         }
 
+        // An empty list lifts the limit - but a list that only became empty
+        // through the permission filter must not. Otherwise a caller who may
+        // see none of the domains it named would widen the section to all of
+        // them. Today every caller is admin-only, so this is the guard for the
+        // next one. Before the step below, which empties the list on purpose.
+        if ([] !== $domainIds && [] === $ids) {
+            return;
+        }
+
         // Picking every domain is stored as picking none. Otherwise a domain
         // added later would silently hide every section that was "assigned to
         // all of them" at the time.
         if (count($ids) === count($known)) {
             $ids = [];
-        }
-
-        // An empty list lifts the limit - but a list that only became empty
-        // through the permission filter must not. Otherwise a caller who may
-        // see none of the domains it named would widen the section to all of
-        // them. Today every caller is admin-only, so this is the guard for the
-        // next one.
-        if ([] !== $domainIds && [] === $ids) {
-            return;
         }
 
         $config = self::getSectionDomains();

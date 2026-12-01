@@ -158,6 +158,26 @@ final class SectionDomainsSuite extends AbstractSuite
         }
     }
 
+    /** Picking every domain has to lift a limit that is already there. */
+    public function testEveryDomainLiftsAnExistingLimit(): void
+    {
+        $table = $this->fixtures->table();
+        $domains = array_keys(Backend::getAllDomains());
+
+        // Written past setSectionDomains(), so one domain is enough to run it:
+        // 999998 stands for a domain deleted since.
+        foreach ([[$domains[0]], [999998]] as $limit) {
+            $config = Backend::getSectionDomains();
+            $config[$table] = $limit;
+            rex_config::set(DomainSettings::ADDON, self::CONFIG_KEY, $config);
+            Backend::resetCaches();
+
+            $this->assign($table, $domains);
+
+            Assert::same([], Backend::getSectionDomainIds($table), 'limit ' . $limit[0]);
+        }
+    }
+
     /** The table name arrives from a request and must not become a config key. */
     public function testUnknownTableNeverBecomesAConfigKey(): void
     {
