@@ -45,16 +45,16 @@ if ($hadClangColumn) {
 if (in_array('domain_id', $columns, true)) {
     $clangColumn = $hadClangColumn ? 'clang_id' : '0';
     $duplicates = $sql->getArray(
-        'SELECT CAST(domain_id AS UNSIGNED) AS domain, ' . $clangColumn . ' AS clang, COUNT(*) AS amount'
-        . ' FROM ' . $sql->escapeIdentifier($table) . ' GROUP BY domain, clang HAVING amount > 1',
+        'SELECT CAST(domain_id AS UNSIGNED) AS ds_domain, ' . $clangColumn . ' AS ds_clang, COUNT(*) AS ds_amount'
+        . ' FROM ' . $sql->escapeIdentifier($table) . ' GROUP BY ds_domain, ds_clang HAVING ds_amount > 1',
     );
 
     if ([] !== $duplicates) {
         $pairs = [];
         foreach ($duplicates as $row) {
-            $pairs[] = 'Domain ' . $row['domain']
-                . ($hadClangColumn ? '/Sprache ' . $row['clang'] : '')
-                . ' (' . $row['amount'] . 'x)';
+            $pairs[] = 'Domain ' . $row['ds_domain']
+                . ($hadClangColumn ? '/Sprache ' . $row['ds_clang'] : '')
+                . ' (' . $row['ds_amount'] . 'x)';
         }
 
         throw new rex_functional_exception(

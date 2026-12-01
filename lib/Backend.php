@@ -35,6 +35,7 @@ use function count;
 use function in_array;
 use function is_array;
 use function is_int;
+use function is_scalar;
 use function is_string;
 use function rex_escape;
 use function strlen;
@@ -471,7 +472,12 @@ final class Backend
 
         $table = rex::getTable(DomainSettings::ADDON) . '_' . $slug;
 
-        if (null !== rex_yform_manager_table::get($table)) {
+        // A table that exists without being registered belongs to someone
+        // else, and 64 characters is what MySQL allows for its name.
+        if (null !== rex_yform_manager_table::get($table)
+            || strlen($table) > 64
+            || rex_sql_table::get($table)->exists()
+        ) {
             return null;
         }
 
@@ -583,7 +589,9 @@ final class Backend
         // never delivered, and one not assigned to the source has nothing to
         // give in the first place.
         $sections = array_intersect_key(
-            self::getSections($fromDomainId),
+            // Domain 0 is only a source for values left behind, and no
+            // assignment can name it once there are domains.
+            self::getSections(0 === $fromDomainId ? null : $fromDomainId),
             self::getSections($toDomainId),
         );
 
@@ -647,14 +655,13 @@ final class Backend
 
         foreach (array_keys(self::getAllSections()) as $table) {
             foreach (self::getFieldNames($table) as $name) {
-                if (isset($seen[$name])
-                    && $seen[$name] !== $table
-                    && self::sectionsShareDomain($seen[$name], $table)
-                ) {
-                    $duplicates[$name] = true;
+                foreach ($seen[$name] ?? [] as $other) {
+                    if (self::sectionsShareDomain($other, $table)) {
+                        $duplicates[$name] = true;
+                    }
                 }
 
-                $seen[$name] = $table;
+                $seen[$name][] = $table;
             }
         }
 
@@ -967,8 +974,8 @@ final class Backend
             }
 
             // YForm passes a field's settings by position, the type in front.
-            $definitions = $fields[$name]->getDefinitions();
-            $position = array_search('default', array_keys($definitions['values']), true);
+            $definitions = $fields[$name]->getObject()->getDefinitions();
+            $position = array_search('default', array_keys($definitions['values'] ?? []), true);
 
             if (is_int($position)) {
                 $elements[$index][$position + 1] = $defaults[$name];
@@ -1548,6 +1555,34 @@ final class Backend
         $ids = self::getSectionDomainIds($table);
 
         return [] === $ids || in_array($domainId, $ids, true);
+    }
+
+    /**
+     * Domains values can be copied from.
+     *
+     * The editable ones, plus domain 0 for admins while it still holds rows:
+     * it leaves the list with the first yrewrite domain, and what was
+     * maintained there would be out of reach.
+     *
+     * @return array<int, string>
+     */
+    public static function getCopySourceDomains(): array
+    {
+        $domains = self::getDomains();
+
+        if (isset($domains[0]) || true !== rex::getUser()?->isAdmin()) {
+            return $domains;
+        }
+
+        foreach (array_keys(self::getAllSections()) as $table) {
+            $row = rex_yform_manager_dataset::query($table)->where('domain_id', 0)->findOne();
+
+            if (null !== $row) {
+                return $domains + [0 => rex_i18n::msg('domain_settings_domain_default')];
+            }
+        }
+
+        return $domains;
     }
 
     /**

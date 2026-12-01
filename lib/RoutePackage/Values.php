@@ -256,7 +256,7 @@ class Values extends RoutePackage
             // frontend never reads once domains are configured. Resolving it
             // to the first domain would silently turn that same request into
             // an overwrite of live content.
-            if ($requireDomain) {
+            if ($requireDomain && !isset($domains[0])) {
                 return [0, 0, new JsonResponse(['error' => 'domain_id is required for writes'], 400)];
             }
 

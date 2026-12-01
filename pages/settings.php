@@ -80,7 +80,20 @@ if ('' !== $func) {
                 ++$failed;
             }
 
-            if (count($allDomains) < 2) {
+            $stored = Backend::getSectionDomainIds($table);
+
+            // With a single domain there is only something to choose where a
+            // tab is limited already.
+            if (count($allDomains) < 2 && [] === $stored) {
+                continue;
+            }
+
+            // Limited to deleted domains only, so nothing was ticked - saving
+            // another tab must not turn that into "every domain".
+            if ([] !== $stored
+                && [] === array_intersect($stored, array_keys($allDomains))
+                && [] === (array) ($assigned[$table] ?? [])
+            ) {
                 continue;
             }
 
@@ -159,12 +172,14 @@ foreach (Backend::getAllSections() as $table => $label) {
     $count = count(rex_yform_manager_table::get($table)?->getValueFields() ?? []);
 
     $domainCol = '';
-    if ($hasDomains) {
+    $stored = Backend::getSectionDomainIds($table);
+    $isStale = [] !== $stored && [] === array_intersect($stored, array_keys($allDomains));
+
+    if ($hasDomains || [] !== $stored) {
         // No selection at all is stored as "every domain", so every domain is
         // ticked when nothing is configured. The editor then unticks what a
         // tab is not needed for, which reads the way it behaves.
-        $selected = Backend::getSectionDomainIds($table);
-        $selected = [] === $selected ? array_keys($allDomains) : $selected;
+        $selected = [] === $stored ? array_keys($allDomains) : $stored;
 
         $selectId = 'domain-settings-domains-' . Backend::sectionSlug($table);
 
@@ -179,7 +194,9 @@ foreach (Backend::getAllSections() as $table => $label) {
         $select->setAttribute('data-selected-text-format', 'count > 1');
         $select->setAttribute('data-actions-box', 'true');
         $select->setAttribute('data-width', '100%');
-        $select->setAttribute('title', rex_i18n::msg('domain_settings_section_domains_none'));
+        $select->setAttribute('title', rex_i18n::msg(
+            $isStale ? 'domain_settings_section_domains_stale' : 'domain_settings_section_domains_none',
+        ));
         $select->setMultiple(true);
         $select->setSelected($selected);
         $select->addArrayOptions($allDomains);
@@ -190,6 +207,8 @@ foreach (Backend::getAllSections() as $table => $label) {
             . $select->get() . '</div>';
     }
 
+    // The stored name: saving the translated one would replace "translate:…".
+    $rawLabel = (string) (rex_yform_manager_table::get($table)?->getName() ?? $label);
     $labelId = 'domain-settings-label-' . Backend::sectionSlug($table);
 
     $rows .= '<div class="row domain-settings-section-row">'
@@ -198,7 +217,7 @@ foreach (Backend::getAllSections() as $table => $label) {
         . rex_i18n::msg('domain_settings_section_label') . '</label>'
         . '<input class="form-control" type="text" id="' . rex_escape($labelId) . '"'
         . ' name="section_labels[' . rex_escape($table) . ']"'
-        . ' value="' . rex_escape($label) . '" required>'
+        . ' value="' . rex_escape($rawLabel) . '" required>'
         . '<small class="text-muted domain-settings-section-table">' . rex_escape($table) . '</small>'
         . '</div>'
         . $domainCol

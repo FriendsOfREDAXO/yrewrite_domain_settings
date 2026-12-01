@@ -22,6 +22,7 @@ if ('copy' === rex_post('func', 'string')) {
     } else {
         $sections = Backend::getSections();
         $domains = Backend::getDomains();
+        $sourceDomains = Backend::getCopySourceDomains();
 
         // Per domain, because yrewrite may serve different languages on each:
         // copying into a language the target domain does not have would write
@@ -34,8 +35,10 @@ if ('copy' === rex_post('func', 'string')) {
 
         // Everything the request names has to be something this user may see -
         // otherwise the form would be a way to read one domain into another.
-        $allowed = isset($domains[$from[0]], $domains[$to[0]])
-            && in_array($from[1], $clangIdsFor($from[0]), true)
+        $allowed = isset($sourceDomains[$from[0]], $domains[$to[0]])
+            // Any language for the source: a domain may have stopped serving
+            // the one its values are stored in.
+            && in_array($from[1], $clangIdsFor(), true)
             && in_array($to[1], $clangIdsFor($to[0]), true)
             && ('' === $onlyTable || isset($sections[$onlyTable]));
 
@@ -67,12 +70,13 @@ $hidden = '<input type="hidden" name="page" value="' . rex_escape(rex_be_control
 
 // ------------------------------------------------------------ copy data over
 $domains = Backend::getDomains();
+$sourceDomains = Backend::getCopySourceDomains();
 $clangs = Backend::getEditableClangs();
 $sections = Backend::getSections();
 
 // With one domain and one language there is nothing to copy between - say so
 // rather than leaving the page empty, since it is in the navigation either way.
-if (count($domains) < 2 && count($clangs) < 2) {
+if (count($sourceDomains) < 2 && count($clangs) < 2) {
     $fragment = new rex_fragment();
     $fragment->setVar('title', rex_i18n::msg('domain_settings_copy_title'), false);
     $fragment->setVar('body', rex_view::info(rex_i18n::msg('domain_settings_copy_nothing_to_do')), false);
@@ -99,10 +103,10 @@ if (count($domains) < 2 && count($clangs) < 2) {
     // With a single domain the picker is not rendered, so its value has to
     // travel as a hidden field - otherwise nothing is posted, the id falls
     // back to 0, and the permission check rejects every copy.
-    $singleDomain = count($domains) < 2
-        ? '<input type="hidden" name="copy_from_domain" value="' . (int) array_key_first($domains) . '">'
-            . '<input type="hidden" name="copy_to_domain" value="' . (int) array_key_first($domains) . '">'
+    $hiddenDomain = static fn (string $name, array $options): string => count($options) < 2
+        ? '<input type="hidden" name="' . $name . '" value="' . (int) array_key_first($options) . '">'
         : '';
+    $singleDomain = $hiddenDomain('copy_from_domain', $sourceDomains) . $hiddenDomain('copy_to_domain', $domains);
 
     $body = '<form action="' . rex_url::currentBackendPage() . '" method="post">'
         . $hidden
@@ -112,7 +116,7 @@ if (count($domains) < 2 && count($clangs) < 2) {
         . '<p>' . rex_i18n::msg('domain_settings_copy_notice') . '</p>'
         . '<div class="row">'
         . '<div class="col-sm-6"><fieldset><legend>' . rex_i18n::msg('domain_settings_copy_from') . '</legend>'
-        . (count($domains) > 1 ? $pick('copy_from_domain', $domains, rex_i18n::msg('domain_settings_domain')) : '')
+        . (count($sourceDomains) > 1 ? $pick('copy_from_domain', $sourceDomains, rex_i18n::msg('domain_settings_domain')) : '')
         . $pick('copy_from_clang', $clangOptions, rex_i18n::msg('domain_settings_copy_language'))
         . '</fieldset></div>'
         . '<div class="col-sm-6"><fieldset><legend>' . rex_i18n::msg('domain_settings_copy_to') . '</legend>'
