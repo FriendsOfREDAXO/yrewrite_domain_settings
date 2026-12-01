@@ -110,6 +110,7 @@ domain_settings_import_error_field = Field "{0}" could not be created: {1}
 domain_settings_import_error_name_empty = The field name "{0}" is empty without its prefix.
 domain_settings_import_error_name_long = The field name "{0}" is longer than {1} characters.
 domain_settings_import_error_name_duplicate = The field name "{0}" occurs more than once.
+domain_settings_import_error_target_domain = The chosen tab is not assigned to the target domain.
 domain_settings_import_error_no_target = Please pick a target tab or give a name for a new one.
 domain_settings_import_error_create = The new tab could not be created. The name may already be taken.
 domain_settings_import_nothing_planned = There is nothing to import.

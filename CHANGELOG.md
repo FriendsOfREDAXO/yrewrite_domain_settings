@@ -9,8 +9,9 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 - Update von einer Beta: Stehen Werte in der Startsprache und in der eigenen
   Sprache einer Domain, meldet das Systemlog, welche nicht mehr gelesen werden
-- Import: Zur Wahl stehen nur Tabs der Ziel-Domain. Leere, doppelte und zu
-  lange Feldnamen brechen ab, bevor der Ziel-Tab geleert wird
+- Import: Ein Tab, der der Ziel-Domain nicht zugeordnet ist, wird mit eigener
+  Meldung abgelehnt. Leere, doppelte und zu lange Feldnamen brechen ab, bevor
+  der Ziel-Tab geleert wird
 - Import: Datumsfelder bieten Jahre ab 1800 an, ältere Werte als 100 Jahre
   gingen sonst beim Speichern verloren
 - Ein api-Addon ohne Bearer-Authentifizierung legt die Website nicht mehr lahm
