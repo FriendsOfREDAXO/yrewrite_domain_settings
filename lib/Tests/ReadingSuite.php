@@ -15,6 +15,7 @@ use rex_sql;
 use rex_yform_manager_table;
 use rex_yform_manager_table_api;
 
+use function count;
 use function in_array;
 
 /**
@@ -96,6 +97,40 @@ class ReadingSuite extends AbstractSuite
             DomainSettings::get('selftest_text', null, Fixtures::DOMAIN_ID, $clangId),
             'a save has to be visible without clearing anything',
         );
+    }
+
+    /** Opening a language writes nothing, and saving it keeps the inherited state. */
+    public function testOpeningALanguageWritesNothing(): void
+    {
+        $otherClangId = $this->fixtures->otherClangId();
+
+        if (null === $otherClangId) {
+            Assert::skip('needs a second language');
+        }
+
+        $table = $this->fixtures->table();
+        $rows = static fn (): array => rex_sql::factory()->getArray(
+            'SELECT id FROM ' . rex_sql::factory()->escapeIdentifier($table) . ' WHERE domain_id = :domain AND clang_id = :clang',
+            ['domain' => Fixtures::DOMAIN_ID, 'clang' => $otherClangId],
+        );
+
+        rex_sql::factory()->setQuery(
+            'DELETE FROM ' . rex_sql::factory()->escapeIdentifier($table) . ' WHERE domain_id = :domain AND clang_id = :clang',
+            ['domain' => Fixtures::DOMAIN_ID, 'clang' => $otherClangId],
+        );
+        $this->fixtures->setValues($this->fixtures->fallbackClangId(), ['selftest_text' => 'geerbt']);
+
+        $dataset = Backend::getEditableDataset($table, Fixtures::DOMAIN_ID, $otherClangId);
+
+        Assert::same([], $rows(), 'opening must not create a row');
+        Assert::same('geerbt', DomainSettings::get('selftest_text', null, Fixtures::DOMAIN_ID, $otherClangId));
+
+        $dataset->setValue('selftest_flag', 'x');
+        Assert::true($dataset->save(), 'the new row can be saved');
+
+        Assert::same(1, count($rows()), 'saving creates exactly one row, under its keys');
+        DomainSettings::deleteCache();
+        Assert::same('geerbt', DomainSettings::get('selftest_text', null, Fixtures::DOMAIN_ID, $otherClangId));
     }
 
     /** Saving an unrelated YForm table must not throw the memo away. */

@@ -1,21 +1,22 @@
 # YRewrite Domain Settings
 
-> [!IMPORTANT]
-> **2.5.0-beta2 — Testversion.** Das Update von 2.3.0 ist **ohne Breaking
-> Changes** möglich: Datenstruktur, `yrewrite_domain_settings`,
-> `REX_DOMAIN_SETTING` und die REST-Routen bleiben unverändert, `migrate.php`
-> läuft automatisch und idempotent. Trotzdem: **bitte ausführlich testen** und
-> Rückmeldungen als [Issue](https://github.com/FriendsOfREDAXO/yrewrite_domain_settings/issues)
-> melden, bevor 2.5.0 final erscheint.
+Globale Daten pflegen, die auf keiner einzelnen Seite stehen: Kontaktdaten,
+Logo, Footer-Text, Profil-Links, Hinweisbanner. Ähnlich wie Sprog, aber mit
+allem, was YForm an Feldern bietet — Editor, Schalter, Medien, Auswahllisten —
+verteilt auf Tabs und je Domain und Sprache getrennt.
 
-Globale Werte je Domain pflegen — Kontaktdaten, Logo, Footer-Text, Profil-Links.
-Die Felder werden mit YForm definiert, ausgegeben werden die Werte über eine
-PHP-API oder eine Template-Variable. Werte lassen sich zusätzlich je Sprache
-pflegen und in mehrere Tabs aufteilen.
+Ausgegeben werden die Werte über eine PHP-API oder eine Template-Variable.
 
 ## Umstieg von 2.3.0
 
-Das Update ist ein Klick, anzupassen gibt es nichts.
+> **Breaking Changes — nach dem Update die Rollen anpassen.** Redakteure
+> brauchen das neue Recht „Domaineinstellungen bearbeiten"
+> (`yrewrite_domain_settings[]`) **und** ihre Domains in der Rolle, sonst
+> kommen sie nicht mehr an die Werte. Gepflegt wird im Menü unter
+> **Domaineinstellungen**; YForms Tabellenseite bleibt für diese Tabellen
+> Admins vorbehalten, auch in Relations-Popups.
+
+Die Umstellung der Daten läuft automatisch.
 
 **Neu sind zwei Dinge:** Werte können je **Sprache** gepflegt werden, und die
 Felder lassen sich auf mehrere **Tabs** verteilen. Beides ist optional. Wer
@@ -29,14 +30,14 @@ Code die bessere Wahl, die alte Variable bleibt erhalten.
 
 Die Felder und ihre Inhalte bleiben unverändert, ebenso die vergebenen
 Domain-Rechte. Was das Update im Einzelnen tut, steht im
-[CHANGELOG](CHANGELOG.md).
+[CHANGELOG](https://github.com/FriendsOfREDAXO/yrewrite_domain_settings/blob/master/CHANGELOG.md).
 
 ## Daten
 
 Die Seite, auf der Werte gepflegt werden. Oben wird die Domain gewählt, rechts
 daneben die Sprache, darunter liegen die Tabs.
 
-![Die Seite „Daten“: Domainauswahl, Sprachumschalter und die Felder eines Tabs](https://raw.githubusercontent.com/FriendsOfREDAXO/yrewrite_domain_settings/assets/data.png)
+![Die Seite „Daten“: Domainauswahl, Sprachumschalter und die Felder eines Tabs](assets/help/data.png)
 
 Domain- und Sprachauswahl erscheinen nur, wenn es etwas zu wählen gibt. Bei
 einer Domain und einer Sprache zeigt die Seite direkt das Formular.
@@ -51,7 +52,7 @@ trennen thematisch, was sonst in einem langen Formular stünde, und lassen sich
 einzeln berechtigen: Wer eine Tabelle nicht bearbeiten darf, sieht den Tab
 nicht.
 
-![Die Seite „Einstellungen“: Tabs mit ihrer Domain-Zuordnung und das Fallback-Panel](https://raw.githubusercontent.com/FriendsOfREDAXO/yrewrite_domain_settings/assets/settings.png)
+![Die Seite „Einstellungen“: Tabs mit ihrer Domain-Zuordnung und das Fallback-Panel](assets/help/settings.png)
 
 Jeder Tab kann **einer oder mehreren Domains zugeordnet** werden. Die Zuordnung
 bestimmt, wo der Tab gilt: Dort wird er zur Bearbeitung angeboten, und nur dort
@@ -66,6 +67,12 @@ Rückfrage; der Haupt-Tab lässt sich nicht löschen.
 Im Panel **Fallback** wird die Sprache gewählt, aus der leere Werte bedient
 werden. Führt eine Domain diese Sprache nicht, greift ihre Startsprache.
 
+Im Panel **Name in der Navigation** lässt sich „Domaineinstellungen" im
+Hauptmenü und in der Seitenüberschrift ersetzen, etwa durch „Globale Daten".
+Der Name gilt für alle Backend-Sprachen; leer gelassen erscheint wieder der
+übersetzte. Die Rechtebezeichnung in der Rollenverwaltung bleibt
+„Domaineinstellungen bearbeiten".
+
 ## Migration
 
 Kopiert gepflegte Werte von einer Domain oder Sprache auf eine andere,
@@ -74,14 +81,14 @@ Domain. Vorhandene Werte im Ziel werden überschrieben, deshalb mit Rückfrage.
 Quelle und Ziel müssen Domain und Sprache sein, die der Benutzer ohnehin
 bearbeiten darf.
 
-![Die Seite „Migration“: Werte von Domain zu Domain übertragen und der Import aus global_settings](https://raw.githubusercontent.com/FriendsOfREDAXO/yrewrite_domain_settings/assets/migration.png)
+![Die Seite „Migration“: Werte von Domain zu Domain übertragen und der Import aus global_settings](assets/help/migration.png)
 
 ## Globale Einstellungen importieren
 
-Steht auf der Seite **Migration**, sobald das AddOn `global_settings`
-installiert ist. Überträgt dessen Felder und Werte in einen Tab dieses AddOns;
-Sprachen werden eins zu eins übernommen, der `glob_`-Präfix entfällt aus den
-Feldnamen.
+Steht auf der Seite **Migration**, sobald das Addon `global_settings`
+installiert und aktiviert ist. Überträgt dessen Felder und Werte in einen Tab
+dieses Addons; Sprachen werden eins zu eins übernommen, der `glob_`-Präfix
+entfällt aus den Feldnamen.
 
 Zuerst erscheint eine **Vorschau**: je Feld, was daraus wird und was Handarbeit
 braucht. Erst der zweite Knopf schreibt. Das ist nötig, weil der Import den
@@ -118,7 +125,7 @@ Aufrufer `rex_escape()` selbst.
 Ist ein Schlüssel unbekannt, kommt `null` zurück beziehungsweise der übergebene
 Standardwert. Im Debug-Modus erscheint stattdessen ein sichtbares `{{ key }}`.
 
-Die API benötigt weder einen aktuellen Artikel noch yrewrite und funktioniert
+Die API benötigt keinen aktuellen Artikel und funktioniert
 deshalb auch in Cronjobs, Console-Commands und E-Mail-Templates.
 
 ## Rechte
@@ -134,11 +141,11 @@ vorbehalten.
 
 ## Schutz
 
-Drei Stellen, an denen das AddOn eingreift, damit ein Klick im Backend keinen
+Drei Stellen, an denen das Addon eingreift, damit ein Klick im Backend keinen
 Schaden anrichtet:
 
-- **Felder löschen im Table Manager.** YForms „Tabelle aktualisieren und
-  Spalten löschen" würde auf diesen Tabellen `domain_id` und `clang_id`
+- **Felder löschen im Table Manager.** YForms „aktualisieren mit
+  Feldlöschung" würde auf diesen Tabellen `domain_id` und `clang_id`
   entfernen — genau die Spalten, die bestimmen, welche Zeile geschrieben wird.
   Der Aufruf wird auf diesen Tabellen abgefangen.
 - **Dieselben Spalten als Formularfeld.** YForm bietet an, jede Spalte ohne
@@ -167,7 +174,7 @@ Werte über HTTP bereit, mit aufgelöster Fallback-Kette:
 GET   /api/domain-settings              alle Tabs
 GET   /api/domain-settings/<tab>        ein Tab
 PATCH /api/domain-settings/<tab>        Werte ändern
-      ?domain_id=1&clang_id=2           beides optional
+      ?domain_id=1&clang_id=2           optional, domain_id bei PATCH Pflicht
 ```
 
 ```json
@@ -177,7 +184,8 @@ PATCH /api/domain-settings/<tab>        Werte ändern
 }
 ```
 
-Ohne Parameter gelten die erste Domain und die Startsprache. Ein Tab, der der
+Beim Lesen gelten ohne Parameter die erste Domain und deren Fallback-Sprache.
+Ohne angelegte Domain ist `domain_id` auch bei `PATCH` entbehrlich. Ein Tab, der der
 angefragten Domain nicht zugeordnet ist, liefert nichts; `meta.assigned` sagt,
 ob ein leeres `data` daran liegt.
 
@@ -197,13 +205,13 @@ Feld steht damit sofort zur Verfügung.
 - YForm ^5.0
 - yrewrite ^2.5
 
-Ohne yrewrite oder ohne angelegte Domain läuft alles auf Domain 0 — das Addon
+Ohne angelegte yrewrite-Domain läuft alles auf Domain 0 — das Addon
 verhält sich dann wie eine Sammlung globaler Werte.
 
 ## Entwicklung
 
-`console domain-settings:test` führt die Testsuiten aus. Offene Punkte stehen
-in [TODO.md](TODO.md), Änderungen im [CHANGELOG](CHANGELOG.md).
+`console domain-settings:test` führt die Testsuiten aus. Änderungen stehen im
+[CHANGELOG](https://github.com/FriendsOfREDAXO/yrewrite_domain_settings/blob/master/CHANGELOG.md).
 
 ## Bugtracker
 
@@ -228,4 +236,4 @@ Danke an:
 
 ## Lizenz
 
-MIT — siehe [LICENSE](LICENSE)
+MIT — siehe [LICENSE](https://github.com/FriendsOfREDAXO/yrewrite_domain_settings/blob/master/LICENSE)

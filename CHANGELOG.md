@@ -3,6 +3,60 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
 Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Breaking Changes beim Update von 2.3.0
+
+- **Rollen anpassen:** Redakteure brauchen das neue Recht „Domaineinstellungen
+  bearbeiten" (`yrewrite_domain_settings[]`) **und** ihre Domains in der Rolle.
+  Ohne beides kommen sie nach dem Update nicht mehr an die Werte; Admins sind
+  nicht betroffen.
+- **Neuer Ort:** Gepflegt wird im Menü unter **Domaineinstellungen**. YForms
+  Tabellenseite bleibt für diese Tabellen Admins vorbehalten, Nicht-Admins
+  werden umgeleitet — das gilt auch für Relations-Popups auf diese Tabellen.
+
+### Behoben
+
+- Domain- und Sprachrechte ließen sich über YForms Datenseite umgehen
+- Update von 2.3.0: Domains, die die Startsprache nicht führen, verloren ihre
+  Werte aus dem Blick; Beta-Instanzen werden einmalig nachgezogen, leere
+  Zeilen aus bloßem Öffnen geben dabei nach. Doppelte Datensätze brechen das Update ab, bevor etwas geändert wird
+- Das Öffnen einer Sprache legte eine Zeile an und schaltete geerbte Checkboxen
+  ab; die Zeile entsteht jetzt beim Speichern
+- `yrewrite_domain_settings::getValue()` liefert leere Felder sowie `id` und
+  `domain_id` wieder wie in 2.3.0
+- Ein Tab, dessen Domain gelöscht wurde, lässt sich wieder zuordnen, und alle
+  Domains anzukreuzen hebt eine bestehende Begrenzung auf
+- Werte auf Domain 0 und in nicht mehr geführten Sprachen lassen sich über
+  **Daten übertragen** kopieren
+- Einstellungen: leere Domain-Auswahl heißt „alle Domains", `translate:`-Namen
+  bleiben beim Speichern erhalten, doppelte Feldnamen werden vollständig
+  gemeldet, ein Tab übernimmt keine fremde Datenbanktabelle
+- REST: `PATCH` funktioniert ohne angelegte Domain und lehnt Arrays, Objekte
+  und `null` mit 400 ab, statt das Feld zu leeren
+- Import: Felder namens `id`, `domain_id` oder `clang_id` werden übersprungen,
+  Werte ohne zugehörige Spalte nicht geschrieben
+
+### Hinzugefügt
+
+- Einstellungen: **Name in der Navigation** — ersetzt „Domaineinstellungen"
+  im Hauptmenü und in der Seitenüberschrift, für alle Backend-Sprachen. Leer
+  gelassen gilt wieder der übersetzte Name.
+
+### Geändert
+
+- Menü-Icon `fa-layer-group` statt `fa-globe` — das Addon pflegt globale
+  Daten, die Domains sind nur ein Teil davon
+
+### Dokumentation
+
+- Hilfe: Screenshots liegen im Addon (`assets/help/`), die Hilfeseite lädt
+  nichts mehr von GitHub; Links auf CHANGELOG und LICENSE führen zu GitHub,
+  weil relative Links im Backend ins Leere zeigen
+- Hilfe: neue Einleitung, Abschnitt zum Navigationsnamen, YForms Knopf heißt
+  „aktualisieren mit Feldlöschung", Import setzt ein aktiviertes
+  `global_settings` voraus
+
 ## [2.5.0-beta2] — 2026-09-11
 
 Zweite Testversion: beta1 plus das Deinstallieren und die nachgezogene

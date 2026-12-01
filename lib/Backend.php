@@ -35,6 +35,7 @@ use function count;
 use function in_array;
 use function is_array;
 use function is_int;
+use function is_scalar;
 use function is_string;
 use function rex_escape;
 use function strlen;
@@ -361,6 +362,22 @@ final class Backend
     }
 
     /**
+     * Name of the addon in the main menu and above its pages, as HTML.
+     *
+     * An admin can replace the translated name on the settings page. Escaped
+     * here because the main menu prints page titles as they are
+     * (core/fragments/core/navigations/main.php).
+     */
+    public static function getNavigationTitle(): string
+    {
+        $title = rex_addon::get(DomainSettings::ADDON)->getConfig('navigation_title');
+
+        return is_string($title) && '' !== $title
+            ? rex_escape($title)
+            : rex_i18n::msg('domain_settings_title');
+    }
+
+    /**
      * Sections the current user may edit.
      *
      * Uses YForm's own table permission, so every section shows up in the role
@@ -455,7 +472,12 @@ final class Backend
 
         $table = rex::getTable(DomainSettings::ADDON) . '_' . $slug;
 
-        if (null !== rex_yform_manager_table::get($table)) {
+        // A table that exists without being registered belongs to someone
+        // else, and 64 characters is what MySQL allows for its name.
+        if (null !== rex_yform_manager_table::get($table)
+            || strlen($table) > 64
+            || rex_sql_table::get($table)->exists()
+        ) {
             return null;
         }
 
@@ -567,7 +589,9 @@ final class Backend
         // never delivered, and one not assigned to the source has nothing to
         // give in the first place.
         $sections = array_intersect_key(
-            self::getSections($fromDomainId),
+            // Domain 0 is only a source for values left behind, and no
+            // assignment can name it once there are domains.
+            self::getSections(0 === $fromDomainId ? null : $fromDomainId),
             self::getSections($toDomainId),
         );
 
@@ -594,9 +618,7 @@ final class Backend
                 continue;
             }
 
-            // getDataset() creates the target row when it does not exist yet,
-            // so there is always something to write to.
-            $target = self::getDataset($table, ['domain_id' => $toDomainId, 'clang_id' => $toClangId]);
+            $target = self::getEditableDataset($table, $toDomainId, $toClangId);
 
             foreach ($values as $column => $value) {
                 $target->setValue($column, $value);
@@ -633,14 +655,13 @@ final class Backend
 
         foreach (array_keys(self::getAllSections()) as $table) {
             foreach (self::getFieldNames($table) as $name) {
-                if (isset($seen[$name])
-                    && $seen[$name] !== $table
-                    && self::sectionsShareDomain($seen[$name], $table)
-                ) {
-                    $duplicates[$name] = true;
+                foreach ($seen[$name] ?? [] as $other) {
+                    if (self::sectionsShareDomain($other, $table)) {
+                        $duplicates[$name] = true;
+                    }
                 }
 
-                $seen[$name] = $table;
+                $seen[$name][] = $table;
             }
         }
 
@@ -853,6 +874,118 @@ final class Backend
     }
 
     /**
+     * The stored row for a domain and language, or a new one not saved yet.
+     *
+     * Looking at a language must not write anything: a row created on the way
+     * would carry the column defaults, and an unchecked checkbox overrides the
+     * value inherited from the fallback language.
+     */
+    public static function getEditableDataset(string $table, int $domainId, int $clangId): rex_yform_manager_dataset
+    {
+        $dataset = rex_yform_manager_dataset::query($table)
+            ->where('domain_id', $domainId)
+            ->where('clang_id', $clangId)
+            ->findOne();
+
+        if (null !== $dataset) {
+            return $dataset;
+        }
+
+        $dataset = rex_yform_manager_dataset::create($table);
+        $dataset->setValue('domain_id', $domainId);
+        $dataset->setValue('clang_id', $clangId);
+
+        foreach (self::getFieldDefaults($table, $domainId, $clangId) as $name => $value) {
+            if ('' !== $value) {
+                $dataset->setValue($name, $value);
+            }
+        }
+
+        return $dataset;
+    }
+
+    /**
+     * What a field starts with in a language that has no row yet.
+     *
+     * In the fallback language that is the default from the table manager. In
+     * any other an empty field inherits, so a default would shadow the
+     * inherited value - except for a checkbox, which is always stored and
+     * therefore starts with the inherited state.
+     *
+     * @return array<string, string>
+     */
+    private static function getFieldDefaults(string $table, int $domainId, int $clangId): array
+    {
+        $fallbackClangId = DomainSettings::getFallbackClangId($domainId);
+        $inherited = $clangId === $fallbackClangId
+            ? []
+            : DomainSettings::rowsByClang($table, $domainId, [$fallbackClangId])[$fallbackClangId] ?? [];
+        $defaults = [];
+
+        foreach (rex_yform_manager_table::get($table)?->getValueFields() ?? [] as $field) {
+            $name = (string) $field->getName();
+            $default = $field->getElement('default');
+            $default = is_scalar($default) ? (string) $default : '';
+
+            if ('' === $name || !array_key_exists('default', $field->toArray())) {
+                continue;
+            }
+
+            if ($clangId === $fallbackClangId) {
+                // Only where YForm would put it into a fresh row as well.
+                if (in_array($field->getTypeName(), ['text', 'checkbox'], true)) {
+                    $defaults[$name] = $default;
+                }
+
+                continue;
+            }
+
+            if ('checkbox' !== $field->getTypeName()) {
+                $defaults[$name] = '';
+                continue;
+            }
+
+            $value = $inherited[$name] ?? null;
+            $defaults[$name] = is_scalar($value) && '' !== (string) $value ? (string) $value : $default;
+        }
+
+        return $defaults;
+    }
+
+    /** Puts the defaults of getFieldDefaults() into a form that is not built yet. */
+    private static function applyFieldDefaults(rex_yform $yform, string $table, int $domainId, int $clangId): void
+    {
+        if ($clangId === DomainSettings::getFallbackClangId($domainId)) {
+            return;
+        }
+
+        $defaults = self::getFieldDefaults($table, $domainId, $clangId);
+        $fields = rex_yform_manager_table::get($table)?->getValueFields() ?? [];
+        /** @var list<array<int|string, mixed>> $elements */
+        $elements = $yform->getObjectparams('form_elements') ?: [];
+
+        foreach ($elements as $index => $element) {
+            $name = $element[1] ?? null;
+
+            if (!is_string($name) || !isset($defaults[$name], $fields[$name])
+                || $fields[$name]->getTypeName() !== $element[0]
+            ) {
+                continue;
+            }
+
+            // YForm passes a field's settings by position, the type in front.
+            $definitions = $fields[$name]->getObject()->getDefinitions();
+            $position = array_search('default', array_keys($definitions['values'] ?? []), true);
+
+            if (is_int($position)) {
+                $elements[$index][$position + 1] = $defaults[$name];
+            }
+        }
+
+        $yform->setObjectparams('form_elements', $elements);
+    }
+
+    /**
      * Renders one editing form.
      *
      * Each form gets its own form_name: YForm namespaces its fields as
@@ -874,7 +1007,11 @@ final class Backend
         $yform->setObjectparams('form_name', $formName);
         // Anchor for the collapsible-groups asset, see assets/domain_settings.js.
         $yform->setObjectparams('form_class', 'rex-yform domain-settings-form');
-        $yform->setObjectparams('getdata', true);
+        $isNew = !$dataset->exists();
+        $domainId = (int) $dataset->getValue('domain_id');
+        $clangId = (int) $dataset->getValue('clang_id');
+        $yform->setObjectparams('getdata', !$isNew);
+        self::applyFieldDefaults($yform, $dataset->getTableName(), $domainId, $clangId);
         $yform->setObjectparams('form_showformafterupdate', 1);
 
         // Into the action URL, not into hidden fields: YForm posts to plain
@@ -900,11 +1037,19 @@ final class Backend
             ]);
         }
 
-        $form = $dataset->executeForm($yform);
+        // The row keys are no fields of the form, so a new row gets them here.
+        $form = $dataset->executeForm($yform, static function (rex_yform $yform) use ($isNew, $domainId, $clangId): void {
+            if ($isNew) {
+                $yform->objparams['value_pool']['sql']['domain_id'] = $domainId;
+                $yform->objparams['value_pool']['sql']['clang_id'] = $clangId;
+            }
+        });
 
         // YForm reports a completed save through this objparam - the same
         // signal its own manager uses to decide whether to show a message.
-        $saved = (bool) $yform->getObjectparams('actions_executed');
+        // A failed query sets it as well and only shows up as a warning.
+        $saved = (bool) $yform->getObjectparams('actions_executed')
+            && [] === ($yform->getObjectparams('warning_messages') ?: []);
         $message = $saved
             ? rex_view::success(rex_i18n::msg('domain_settings_saved'))
             : '';
@@ -1343,20 +1488,20 @@ final class Backend
             }
         }
 
+        // An empty list lifts the limit - but a list that only became empty
+        // through the permission filter must not. Otherwise a caller who may
+        // see none of the domains it named would widen the section to all of
+        // them. Today every caller is admin-only, so this is the guard for the
+        // next one. Before the step below, which empties the list on purpose.
+        if ([] !== $domainIds && [] === $ids) {
+            return;
+        }
+
         // Picking every domain is stored as picking none. Otherwise a domain
         // added later would silently hide every section that was "assigned to
         // all of them" at the time.
         if (count($ids) === count($known)) {
             $ids = [];
-        }
-
-        // An empty list lifts the limit - but a list that only became empty
-        // through the permission filter must not. Otherwise a caller who may
-        // see none of the domains it named would widen the section to all of
-        // them. Today every caller is admin-only, so this is the guard for the
-        // next one.
-        if ([] !== $domainIds && [] === $ids) {
-            return;
         }
 
         $config = self::getSectionDomains();
@@ -1410,6 +1555,47 @@ final class Backend
         $ids = self::getSectionDomainIds($table);
 
         return [] === $ids || in_array($domainId, $ids, true);
+    }
+
+    /**
+     * Domains values can be copied from.
+     *
+     * The editable ones, plus domain 0 for admins while it still holds rows:
+     * it leaves the list with the first yrewrite domain, and what was
+     * maintained there would be out of reach.
+     *
+     * @return array<int, string>
+     */
+    public static function getCopySourceDomains(): array
+    {
+        $domains = self::getDomains();
+
+        if (isset($domains[0]) || true !== rex::getUser()?->isAdmin()) {
+            return $domains;
+        }
+
+        foreach (array_keys(self::getAllSections()) as $table) {
+            $row = rex_yform_manager_dataset::query($table)->where('domain_id', 0)->findOne();
+
+            if (null !== $row) {
+                return $domains + [0 => rex_i18n::msg('domain_settings_domain_default')];
+            }
+        }
+
+        return $domains;
+    }
+
+    /**
+     * Whether YForm's own data page is off limits for the current user.
+     *
+     * It applies neither domain nor language permissions, so on our tables it
+     * is left to admins.
+     */
+    public static function isDataPageRestricted(string $page, string $table): bool
+    {
+        return in_array($page, ['yform/manager/data_edit', 'yform/manager/data_import'], true)
+            && array_key_exists($table, self::getAllSections())
+            && true !== rex::getUser()?->isAdmin();
     }
 
     /**

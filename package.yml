@@ -6,7 +6,7 @@ supportpage: https://github.com/FriendsOfREDAXO/yrewrite_domain_settings
 page:
     title: translate:domain_settings_title
     perm: yrewrite_domain_settings[]
-    icon: rex-icon fa-globe
+    icon: rex-icon fa-layer-group
     subpages:
         data:
             title: translate:domain_settings_data
@@ -25,7 +25,6 @@ page:
         help:
             title: translate:domain_settings_help
             perm: admin[]
-            subPath: README.md
             itemClass: 'pull-right'
             icon: 'rex-icon fa-info-circle'
 

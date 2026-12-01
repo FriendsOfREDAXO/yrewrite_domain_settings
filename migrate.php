@@ -39,6 +39,33 @@ if ($hadClangColumn) {
     }
 }
 
+// Before anything is changed: whoever has to decide which row wins needs the
+// domain field in the table manager, and that one is removed below. Cast
+// because domain_id was a text column in 2.3.0.
+if (in_array('domain_id', $columns, true)) {
+    $clangColumn = $hadClangColumn ? 'clang_id' : '0';
+    $duplicates = $sql->getArray(
+        'SELECT CAST(domain_id AS UNSIGNED) AS ds_domain, ' . $clangColumn . ' AS ds_clang, COUNT(*) AS ds_amount'
+        . ' FROM ' . $sql->escapeIdentifier($table) . ' GROUP BY ds_domain, ds_clang HAVING ds_amount > 1',
+    );
+
+    if ([] !== $duplicates) {
+        $pairs = [];
+        foreach ($duplicates as $row) {
+            $pairs[] = 'Domain ' . $row['ds_domain']
+                . ($hadClangColumn ? '/Sprache ' . $row['ds_clang'] : '')
+                . ' (' . $row['ds_amount'] . 'x)';
+        }
+
+        throw new rex_functional_exception(
+            'In ' . $table . ' gibt es mehrere Datensätze für dieselbe Domain: '
+            . implode(', ', $pairs) . '. Ab 2.4.0 ist je Domain und Sprache genau ein '
+            . 'Datensatz vorgesehen. Bitte die überzähligen Datensätze entfernen und '
+            . 'das Update erneut starten.',
+        );
+    }
+}
+
 // The domain is chosen by the addon's own page from here on, not inside the
 // form, so its field definition goes. The column stays: YForm never drops a
 // column when a field is removed. This also takes the `unique` validator on
@@ -55,35 +82,92 @@ $definition = rex_sql_table::get($table)
 
 $definition->ensure();
 
-// Rows written before the update belong to the start language: that is the
-// language whose values they have always been served as.
-if ($tableExisted && !$hadClangColumn) {
-    $sql->setQuery(
-        'UPDATE ' . $table . ' SET clang_id = :clang WHERE clang_id = 0',
-        ['clang' => rex_clang::getStartId()],
-    );
-}
+// Rows written before the update go to the language their domain is read in:
+// the start language, or where the domain does not serve that one, its own.
+// The same order DomainSettings::getFallbackClangId() reads in.
+$startClangId = rex_clang::getStartId();
+$configuredFallback = rex_config::get('yrewrite_domain_settings', 'fallback_clang_id');
+$fallbackClangId = is_numeric($configuredFallback) && rex_clang::exists((int) $configuredFallback)
+    ? (int) $configuredFallback
+    : $startClangId;
 
-// Check before the index, not after: a failing ALTER would leave the update
-// half applied, and the admin is the one who has to decide which row wins.
-$duplicates = $sql->getArray(
-    'SELECT domain_id, clang_id, COUNT(*) AS amount FROM ' . $table
-    . ' GROUP BY domain_id, clang_id HAVING amount > 1',
-);
+$ownClangIds = [];
+$domainTable = rex::getTable('yrewrite_domain');
+$domainRows = [] === $sql->getArray('SHOW TABLES LIKE ' . $sql->escape($domainTable))
+    ? []
+    : $sql->getArray('SELECT id, clangs, clang_start FROM ' . $domainTable);
 
-if ([] !== $duplicates) {
-    $pairs = [];
-    foreach ($duplicates as $row) {
-        $pairs[] = 'Domain ' . $row['domain_id'] . '/Sprache ' . $row['clang_id'] . ' (' . $row['amount'] . 'x)';
+foreach ($domainRows as $domainRow) {
+    $served = array_values(array_filter(
+        array_map('intval', explode(',', (string) $domainRow['clangs'])),
+        rex_clang::exists(...),
+    ));
+
+    if ([] === $served || in_array($startClangId, $served, true)) {
+        continue;
     }
 
-    throw new rex_functional_exception(
-        'In ' . $table . ' gibt es mehrere Datensätze für dieselbe Domain: '
-        . implode(', ', $pairs) . '. Ab 2.4.0 ist je Domain und Sprache genau ein '
-        . 'Datensatz vorgesehen. Bitte die überzähligen Datensätze entfernen und '
-        . 'das Update erneut starten.',
-    );
+    $ownStart = (int) $domainRow['clang_start'];
+    $ownClangIds[(int) $domainRow['id']] = match (true) {
+        in_array($fallbackClangId, $served, true) => $fallbackClangId,
+        in_array($ownStart, $served, true) => $ownStart,
+        default => $served[0],
+    };
 }
+
+if ($tableExisted && !$hadClangColumn) {
+    foreach ($ownClangIds as $domainId => $clangId) {
+        $sql->setQuery(
+            'UPDATE ' . $table . ' SET clang_id = :clang WHERE clang_id = 0 AND domain_id = :domain',
+            ['clang' => $clangId, 'domain' => $domainId],
+        );
+    }
+
+    $sql->setQuery(
+        'UPDATE ' . $table . ' SET clang_id = :clang WHERE clang_id = 0',
+        ['clang' => $startClangId],
+    );
+} elseif ($hadClangColumn && true !== rex_config::get('yrewrite_domain_settings', 'clang_assignment_repaired')) {
+    // Earlier versions put every row on the start language, where a domain
+    // that does not serve it never reads. Once only: later on a row in such a
+    // language means someone changed the languages of the domain.
+    $columnDefaults = array_column(rex_sql::showColumns($table), 'default', 'name');
+
+    foreach ($ownClangIds as $domainId => $clangId) {
+        $select = 'SELECT * FROM ' . $table . ' WHERE domain_id = :domain AND clang_id = :clang';
+        $source = $sql->getArray($select, ['domain' => $domainId, 'clang' => $startClangId]);
+        $target = $sql->getArray($select, ['domain' => $domainId, 'clang' => $clangId]);
+
+        if ([] === $source) {
+            continue;
+        }
+
+        // Merely opening the page used to create a row of column defaults. One
+        // that holds nothing else gives way, one with content always stays.
+        foreach ($target[0] ?? [] as $column => $value) {
+            if (!in_array($column, ['id', 'domain_id', 'clang_id'], true)
+                && null !== $value
+                && '' !== $value
+                && (string) $value !== (string) ($columnDefaults[$column] ?? '')
+            ) {
+                continue 2;
+            }
+        }
+
+        $sql->transactional(static function () use ($sql, $table, $domainId, $clangId, $startClangId): void {
+            $sql->setQuery(
+                'DELETE FROM ' . $table . ' WHERE domain_id = :domain AND clang_id = :clang',
+                ['domain' => $domainId, 'clang' => $clangId],
+            );
+            $sql->setQuery(
+                'UPDATE ' . $table . ' SET clang_id = :clang WHERE domain_id = :domain AND clang_id = :start',
+                ['clang' => $clangId, 'domain' => $domainId, 'start' => $startClangId],
+            );
+        });
+    }
+}
+
+rex_config::set('yrewrite_domain_settings', 'clang_assignment_repaired', true);
 
 rex_sql_table::get($table)
     ->ensureIndex(new rex_sql_index('domain_clang', ['domain_id', 'clang_id'], rex_sql_index::UNIQUE))

@@ -121,6 +121,9 @@ if (rex::isBackend()) {
             return;
         }
 
+        // The configured name, which package.yml has no way to read.
+        $page->setTitle(Backend::getNavigationTitle());
+
         $subpages = $page->getSubpages();
         $redirects = [];
         $subPath = rex_addon::get('yrewrite_domain_settings')->getPath('pages/redirect.php');
@@ -213,6 +216,25 @@ if (rex::isBackend()) {
             'table_name' => $table,
             'domain_settings_protected' => 1,
         ]));
+    });
+}
+
+// YForm's own data page knows table permissions, but neither domains nor
+// languages: whoever may edit a tab would see and change the values of every
+// domain there. "hidden" only takes the table out of the menu, so everyone but
+// admins is sent to the page that applies those permissions.
+if (rex::isBackend()) {
+    rex_extension::register('PAGE_CHECKED', static function (rex_extension_point $ep): void {
+        $page = $ep->getSubject();
+        $table = rex_request('table_name', 'string', '');
+
+        if (!is_string($page) || !Backend::isDataPageRestricted($page, $table)) {
+            return;
+        }
+
+        rex_response::sendRedirect(rex_url::backendPage('yrewrite_domain_settings/data', [
+            'section' => Backend::sectionSlug($table),
+        ], false));
     });
 }
 

@@ -41,6 +41,16 @@ class ImportSuite extends AbstractSuite
         Assert::same('company', $plain->getKey());
     }
 
+    /** A field must not take over the columns that tell the rows apart. */
+    public function testStructuralColumnsAreSkipped(): void
+    {
+        foreach (['glob_id', 'glob_domain_id', 'glob_Clang_ID'] as $name) {
+            $mapped = $this->mapper->map(new SourceField(name: $name, title: 'x', typeId: SourceField::TYPE_TEXT));
+
+            Assert::true($mapped->isSkipped(), $name);
+        }
+    }
+
     public function testTextBecomesText(): void
     {
         $mapped = $this->mapper->map(

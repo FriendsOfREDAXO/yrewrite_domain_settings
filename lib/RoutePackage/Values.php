@@ -180,10 +180,20 @@ class Values extends RoutePackage
             ], 400);
         }
 
-        $dataset = Backend::getDataset($table, ['domain_id' => $domainId, 'clang_id' => $clangId]);
+        // Casting these would empty the field and still answer 200.
+        $invalid = array_keys(array_filter($values, static fn (mixed $value) => !is_scalar($value)));
+
+        if ([] !== $invalid) {
+            return new JsonResponse([
+                'error' => 'Values must be strings, numbers or booleans',
+                'fields' => $invalid,
+            ], 400);
+        }
+
+        $dataset = Backend::getEditableDataset($table, $domainId, $clangId);
 
         foreach ($values as $column => $value) {
-            $dataset->setValue((string) $column, is_scalar($value) ? (string) $value : '');
+            $dataset->setValue((string) $column, false === $value ? '0' : (string) $value);
         }
 
         if (!$dataset->save()) {
@@ -246,7 +256,7 @@ class Values extends RoutePackage
             // frontend never reads once domains are configured. Resolving it
             // to the first domain would silently turn that same request into
             // an overwrite of live content.
-            if ($requireDomain) {
+            if ($requireDomain && !isset($domains[0])) {
                 return [0, 0, new JsonResponse(['error' => 'domain_id is required for writes'], 400)];
             }
 

@@ -51,6 +51,19 @@ if ('' !== $func) {
         } else {
             echo rex_view::warning(rex_i18n::msg('domain_settings_section_invalid'));
         }
+    } elseif ('navigation_title' === $func) {
+        // Empty brings the translated name back, in every backend language.
+        $title = trim(rex_post('navigation_title', 'string', ''));
+
+        if ('' === $title) {
+            $this->removeConfig('navigation_title');
+        } else {
+            $this->setConfig('navigation_title', $title);
+        }
+
+        // Redirected rather than reported right here: the main menu is
+        // rendered before this page, so it would still show the old name.
+        rex_response::sendRedirect(rex_url::currentBackendPage(['navigation_title_saved' => 1], false));
     } elseif ('rename' === $func) {
         $failed = 0;
         /** @var array<string, string> $labels */
@@ -67,7 +80,20 @@ if ('' !== $func) {
                 ++$failed;
             }
 
-            if (count($allDomains) < 2) {
+            $stored = Backend::getSectionDomainIds($table);
+
+            // With a single domain there is only something to choose where a
+            // tab is limited already.
+            if (count($allDomains) < 2 && [] === $stored) {
+                continue;
+            }
+
+            // Limited to deleted domains only, so nothing was ticked - saving
+            // another tab must not turn that into "every domain".
+            if ([] !== $stored
+                && [] === array_intersect($stored, array_keys($allDomains))
+                && [] === (array) ($assigned[$table] ?? [])
+            ) {
                 continue;
             }
 
@@ -108,6 +134,10 @@ if ('' !== $func) {
     }
 }
 
+if (1 === rex_get('navigation_title_saved', 'int', 0)) {
+    echo rex_view::success(rex_i18n::msg('domain_settings_saved'));
+}
+
 // ---------------------------------------------------------------------- tabs
 $allDomains = Backend::getDomains();
 $hasDomains = count($allDomains) > 1;
@@ -142,12 +172,14 @@ foreach (Backend::getAllSections() as $table => $label) {
     $count = count(rex_yform_manager_table::get($table)?->getValueFields() ?? []);
 
     $domainCol = '';
-    if ($hasDomains) {
+    $stored = Backend::getSectionDomainIds($table);
+    $isStale = [] !== $stored && [] === array_intersect($stored, array_keys($allDomains));
+
+    if ($hasDomains || [] !== $stored) {
         // No selection at all is stored as "every domain", so every domain is
         // ticked when nothing is configured. The editor then unticks what a
         // tab is not needed for, which reads the way it behaves.
-        $selected = Backend::getSectionDomainIds($table);
-        $selected = [] === $selected ? array_keys($allDomains) : $selected;
+        $selected = [] === $stored ? array_keys($allDomains) : $stored;
 
         $selectId = 'domain-settings-domains-' . Backend::sectionSlug($table);
 
@@ -162,7 +194,9 @@ foreach (Backend::getAllSections() as $table => $label) {
         $select->setAttribute('data-selected-text-format', 'count > 1');
         $select->setAttribute('data-actions-box', 'true');
         $select->setAttribute('data-width', '100%');
-        $select->setAttribute('title', rex_i18n::msg('domain_settings_section_domains_none'));
+        $select->setAttribute('title', rex_i18n::msg(
+            $isStale ? 'domain_settings_section_domains_stale' : 'domain_settings_section_domains_none',
+        ));
         $select->setMultiple(true);
         $select->setSelected($selected);
         $select->addArrayOptions($allDomains);
@@ -173,6 +207,8 @@ foreach (Backend::getAllSections() as $table => $label) {
             . $select->get() . '</div>';
     }
 
+    // The stored name: saving the translated one would replace "translate:…".
+    $rawLabel = (string) (rex_yform_manager_table::get($table)?->getName() ?? $label);
     $labelId = 'domain-settings-label-' . Backend::sectionSlug($table);
 
     $rows .= '<div class="row domain-settings-section-row">'
@@ -181,7 +217,7 @@ foreach (Backend::getAllSections() as $table => $label) {
         . rex_i18n::msg('domain_settings_section_label') . '</label>'
         . '<input class="form-control" type="text" id="' . rex_escape($labelId) . '"'
         . ' name="section_labels[' . rex_escape($table) . ']"'
-        . ' value="' . rex_escape($label) . '" required>'
+        . ' value="' . rex_escape($rawLabel) . '" required>'
         . '<small class="text-muted domain-settings-section-table">' . rex_escape($table) . '</small>'
         . '</div>'
         . $domainCol
@@ -342,5 +378,29 @@ if (count($allDomains) > 1) {
 
 $fragment = new rex_fragment();
 $fragment->setVar('title', rex_i18n::msg('domain_settings_fallback_title'), false);
+$fragment->setVar('body', $body, false);
+echo $fragment->parse('core/page/section.php');
+
+// -------------------------------------------------------------- navigation
+// Shown as the placeholder rather than prefilled: an empty field then reads
+// as "the translated name", which is what saving it empty brings back.
+$navigationTitle = $this->getConfig('navigation_title');
+
+$body = '<p>' . rex_i18n::msg('domain_settings_navigation_notice') . '</p>'
+    . '<form action="' . rex_url::currentBackendPage() . '" method="post">'
+    . $hidden
+    . '<input type="hidden" name="func" value="navigation_title">'
+    . $csrf->getHiddenField()
+    . '<div class="form-group">'
+    . '<label for="domain-settings-navigation-title">' . rex_i18n::msg('domain_settings_navigation_label') . '</label>'
+    . '<input class="form-control" type="text" id="domain-settings-navigation-title" name="navigation_title"'
+    . ' value="' . rex_escape(is_string($navigationTitle) ? $navigationTitle : '') . '"'
+    . ' placeholder="' . rex_escape(rex_i18n::msg('domain_settings_title')) . '" maxlength="100">'
+    . '</div>'
+    . '<button class="btn btn-save" type="submit">' . rex_i18n::msg('domain_settings_save') . '</button>'
+    . '</form>';
+
+$fragment = new rex_fragment();
+$fragment->setVar('title', rex_i18n::msg('domain_settings_navigation_title'), false);
 $fragment->setVar('body', $body, false);
 echo $fragment->parse('core/page/section.php');
