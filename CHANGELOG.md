@@ -5,6 +5,11 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [3.0.0-beta1] — 2026-12-01
+
+Erste Testversion von 3.0.0. Enthält alles aus 2.4.0 und 2.5.0 (unten), die nie
+final erschienen sind.
+
 ### Breaking Changes beim Update von 2.3.0
 
 - **Rollen anpassen:** Redakteure brauchen das neue Recht „Domaineinstellungen
@@ -14,13 +19,16 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - **Neuer Ort:** Gepflegt wird im Menü unter **Domaineinstellungen**. YForms
   Tabellenseite bleibt für diese Tabellen Admins vorbehalten, Nicht-Admins
   werden umgeleitet — das gilt auch für Relations-Popups auf diese Tabellen.
+- **Anforderungen:** REDAXO ^5.17, PHP ^8.1, YForm ^5.0.
+- **Deinstallieren löscht die Werte:** Die Wertetabellen werden dabei entfernt.
 
 ### Behoben
 
 - Domain- und Sprachrechte ließen sich über YForms Datenseite umgehen
 - Update von 2.3.0: Domains, die die Startsprache nicht führen, verloren ihre
   Werte aus dem Blick; Beta-Instanzen werden einmalig nachgezogen, leere
-  Zeilen aus bloßem Öffnen geben dabei nach. Doppelte Datensätze brechen das Update ab, bevor etwas geändert wird
+  Zeilen aus bloßem Öffnen geben dabei nach. Doppelte Datensätze brechen das
+  Update ab, bevor etwas geändert wird
 - Das Öffnen einer Sprache legte eine Zeile an und schaltete geerbte Checkboxen
   ab; die Zeile entsteht jetzt beim Speichern
 - `yrewrite_domain_settings::getValue()` liefert leere Felder sowie `id` und
@@ -111,7 +119,7 @@ der Import aus `global_settings`.
   „aktuelles Jahr minus 20", und ein älteres importiertes Datum wäre im
   Formular nicht wählbar.
 
-## [2.5.0] — noch nicht veröffentlicht, ausgeliefert als 2.5.0-beta1
+## [2.5.0] — nie final veröffentlicht, vollständig in 3.0.0 enthalten
 
 Die Oberfläche ist umgebaut: Domain, Tab und Sprache stehen jetzt gemeinsam auf
 **einer** Seite statt verteilt über die Backend-Navigation. Datenstruktur, API
@@ -255,7 +263,7 @@ damit dem Verhalten von 2.4.0 entspricht.
 
 Einzige spürbare Änderung sind die Backend-URLs der Tabs, siehe „Geändert".
 
-## [2.4.0] — nie veröffentlicht, vollständig in 2.5.0 enthalten
+## [2.4.0] — nie veröffentlicht, vollständig in 3.0.0 enthalten
 
 Werte sind ab jetzt je Sprache pflegbar und lassen sich in Tabs aufteilen.
 **Bestehender Code läuft unverändert weiter** — Details im
