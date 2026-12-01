@@ -16,6 +16,15 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 - Menü-Icon `fa-layer-group` statt `fa-globe` — das Addon pflegt globale
   Daten, die Domains sind nur ein Teil davon
 
+### Dokumentation
+
+- Hilfe: Screenshots liegen im Addon (`assets/help/`), die Hilfeseite lädt
+  nichts mehr von GitHub; Links auf CHANGELOG und LICENSE führen zu GitHub,
+  weil relative Links im Backend ins Leere zeigen
+- Hilfe: neue Einleitung, Abschnitt zum Navigationsnamen, YForms Knopf heißt
+  „aktualisieren mit Feldlöschung", Import setzt ein aktiviertes
+  `global_settings` voraus
+
 ## [2.5.0-beta2] — 2026-09-11
 
 Zweite Testversion: beta1 plus das Deinstallieren und die nachgezogene
