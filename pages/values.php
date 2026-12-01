@@ -131,7 +131,7 @@ if (!Backend::hasFields($table)) {
 
 // Render first, then work out what is inherited: a save happens inside
 // renderForm(), so asking earlier would describe the state before it.
-$dataset = Backend::getDataset($table, ['domain_id' => $domainId, 'clang_id' => $clangId]);
+$dataset = Backend::getEditableDataset($table, $domainId, $clangId);
 // Admins get the way into the field definitions from here, next to the save
 // button - not only from the "no fields yet" hint, which disappears as soon
 // as the first field exists.

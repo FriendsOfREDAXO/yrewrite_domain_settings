@@ -610,9 +610,7 @@ final class Backend
                 continue;
             }
 
-            // getDataset() creates the target row when it does not exist yet,
-            // so there is always something to write to.
-            $target = self::getDataset($table, ['domain_id' => $toDomainId, 'clang_id' => $toClangId]);
+            $target = self::getEditableDataset($table, $toDomainId, $toClangId);
 
             foreach ($values as $column => $value) {
                 $target->setValue($column, $value);
@@ -869,6 +867,118 @@ final class Backend
     }
 
     /**
+     * The stored row for a domain and language, or a new one not saved yet.
+     *
+     * Looking at a language must not write anything: a row created on the way
+     * would carry the column defaults, and an unchecked checkbox overrides the
+     * value inherited from the fallback language.
+     */
+    public static function getEditableDataset(string $table, int $domainId, int $clangId): rex_yform_manager_dataset
+    {
+        $dataset = rex_yform_manager_dataset::query($table)
+            ->where('domain_id', $domainId)
+            ->where('clang_id', $clangId)
+            ->findOne();
+
+        if (null !== $dataset) {
+            return $dataset;
+        }
+
+        $dataset = rex_yform_manager_dataset::create($table);
+        $dataset->setValue('domain_id', $domainId);
+        $dataset->setValue('clang_id', $clangId);
+
+        foreach (self::getFieldDefaults($table, $domainId, $clangId) as $name => $value) {
+            if ('' !== $value) {
+                $dataset->setValue($name, $value);
+            }
+        }
+
+        return $dataset;
+    }
+
+    /**
+     * What a field starts with in a language that has no row yet.
+     *
+     * In the fallback language that is the default from the table manager. In
+     * any other an empty field inherits, so a default would shadow the
+     * inherited value - except for a checkbox, which is always stored and
+     * therefore starts with the inherited state.
+     *
+     * @return array<string, string>
+     */
+    private static function getFieldDefaults(string $table, int $domainId, int $clangId): array
+    {
+        $fallbackClangId = DomainSettings::getFallbackClangId($domainId);
+        $inherited = $clangId === $fallbackClangId
+            ? []
+            : DomainSettings::rowsByClang($table, $domainId, [$fallbackClangId])[$fallbackClangId] ?? [];
+        $defaults = [];
+
+        foreach (rex_yform_manager_table::get($table)?->getValueFields() ?? [] as $field) {
+            $name = (string) $field->getName();
+            $default = $field->getElement('default');
+            $default = is_scalar($default) ? (string) $default : '';
+
+            if ('' === $name || !array_key_exists('default', $field->toArray())) {
+                continue;
+            }
+
+            if ($clangId === $fallbackClangId) {
+                // Only where YForm would put it into a fresh row as well.
+                if (in_array($field->getTypeName(), ['text', 'checkbox'], true)) {
+                    $defaults[$name] = $default;
+                }
+
+                continue;
+            }
+
+            if ('checkbox' !== $field->getTypeName()) {
+                $defaults[$name] = '';
+                continue;
+            }
+
+            $value = $inherited[$name] ?? null;
+            $defaults[$name] = is_scalar($value) && '' !== (string) $value ? (string) $value : $default;
+        }
+
+        return $defaults;
+    }
+
+    /** Puts the defaults of getFieldDefaults() into a form that is not built yet. */
+    private static function applyFieldDefaults(rex_yform $yform, string $table, int $domainId, int $clangId): void
+    {
+        if ($clangId === DomainSettings::getFallbackClangId($domainId)) {
+            return;
+        }
+
+        $defaults = self::getFieldDefaults($table, $domainId, $clangId);
+        $fields = rex_yform_manager_table::get($table)?->getValueFields() ?? [];
+        /** @var list<array<int|string, mixed>> $elements */
+        $elements = $yform->getObjectparams('form_elements') ?: [];
+
+        foreach ($elements as $index => $element) {
+            $name = $element[1] ?? null;
+
+            if (!is_string($name) || !isset($defaults[$name], $fields[$name])
+                || $fields[$name]->getTypeName() !== $element[0]
+            ) {
+                continue;
+            }
+
+            // YForm passes a field's settings by position, the type in front.
+            $definitions = $fields[$name]->getDefinitions();
+            $position = array_search('default', array_keys($definitions['values']), true);
+
+            if (is_int($position)) {
+                $elements[$index][$position + 1] = $defaults[$name];
+            }
+        }
+
+        $yform->setObjectparams('form_elements', $elements);
+    }
+
+    /**
      * Renders one editing form.
      *
      * Each form gets its own form_name: YForm namespaces its fields as
@@ -890,7 +1000,11 @@ final class Backend
         $yform->setObjectparams('form_name', $formName);
         // Anchor for the collapsible-groups asset, see assets/domain_settings.js.
         $yform->setObjectparams('form_class', 'rex-yform domain-settings-form');
-        $yform->setObjectparams('getdata', true);
+        $isNew = !$dataset->exists();
+        $domainId = (int) $dataset->getValue('domain_id');
+        $clangId = (int) $dataset->getValue('clang_id');
+        $yform->setObjectparams('getdata', !$isNew);
+        self::applyFieldDefaults($yform, $dataset->getTableName(), $domainId, $clangId);
         $yform->setObjectparams('form_showformafterupdate', 1);
 
         // Into the action URL, not into hidden fields: YForm posts to plain
@@ -916,11 +1030,19 @@ final class Backend
             ]);
         }
 
-        $form = $dataset->executeForm($yform);
+        // The row keys are no fields of the form, so a new row gets them here.
+        $form = $dataset->executeForm($yform, static function (rex_yform $yform) use ($isNew, $domainId, $clangId): void {
+            if ($isNew) {
+                $yform->objparams['value_pool']['sql']['domain_id'] = $domainId;
+                $yform->objparams['value_pool']['sql']['clang_id'] = $clangId;
+            }
+        });
 
         // YForm reports a completed save through this objparam - the same
         // signal its own manager uses to decide whether to show a message.
-        $saved = (bool) $yform->getObjectparams('actions_executed');
+        // A failed query sets it as well and only shows up as a warning.
+        $saved = (bool) $yform->getObjectparams('actions_executed')
+            && [] === ($yform->getObjectparams('warning_messages') ?: []);
         $message = $saved
             ? rex_view::success(rex_i18n::msg('domain_settings_saved'))
             : '';
