@@ -9,7 +9,6 @@ Ausgegeben werden die Werte über eine PHP-API oder eine Template-Variable.
 
 ## Umstieg von 2.3.0
 
-> [!IMPORTANT]
 > **Breaking Changes — nach dem Update die Rollen anpassen.** Redakteure
 > brauchen das neue Recht „Domaineinstellungen bearbeiten"
 > (`yrewrite_domain_settings[]`) **und** ihre Domains in der Rolle, sonst
