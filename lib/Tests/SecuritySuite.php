@@ -9,6 +9,7 @@ use FriendsOfRedaxo\DomainSettings\Test\Assert;
 use rex;
 use rex_config;
 use rex_sql;
+use rex_sql_table;
 use rex_user;
 use rex_var;
 
@@ -23,11 +24,14 @@ class SecuritySuite extends AbstractSuite
      */
     public function testDeleteRefusesForeignTables(): void
     {
-        Assert::false(Backend::isSectionDeletable(rex::getTable('article')), 'rex_article must not be deletable');
-        Assert::false(Backend::deleteSection(rex::getTable('article')), 'deleteSection must refuse a foreign table');
+        $article = rex::getTable('article');
 
-        $exists = rex_sql::factory()->getArray('SHOW TABLES LIKE ?', [rex::getTable('article')]);
-        Assert::false([] === $exists, 'rex_article must still exist');
+        Assert::false(Backend::isSectionDeletable($article), $article . ' must not be deletable');
+        Assert::false(Backend::deleteSection($article), 'deleteSection must refuse a foreign table');
+
+        // A fresh instance: the pooled one would report what it saw before the delete attempt.
+        rex_sql_table::clearInstance($article);
+        Assert::true(rex_sql_table::get($article)->exists(), $article . ' must still exist');
     }
 
     /** The addon would lose its storage; the editing page falls back to it. */

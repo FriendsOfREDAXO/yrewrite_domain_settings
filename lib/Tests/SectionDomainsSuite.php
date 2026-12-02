@@ -186,7 +186,7 @@ final class SectionDomainsSuite extends AbstractSuite
         $this->assign(rex::getTable('article'), [$domains[0]]);
         $this->assign('does_not_exist', [$domains[0]]);
 
-        Assert::false(array_key_exists(rex::getTable('article'), Backend::getSectionDomains()), 'rex_article');
+        Assert::false(array_key_exists(rex::getTable('article'), Backend::getSectionDomains()), rex::getTable('article'));
         Assert::false(array_key_exists('does_not_exist', Backend::getSectionDomains()), 'unknown table');
     }
 
