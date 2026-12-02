@@ -23,11 +23,13 @@ class SecuritySuite extends AbstractSuite
      */
     public function testDeleteRefusesForeignTables(): void
     {
-        Assert::false(Backend::isSectionDeletable(rex::getTable('article')), 'rex_article must not be deletable');
-        Assert::false(Backend::deleteSection(rex::getTable('article')), 'deleteSection must refuse a foreign table');
+        $article = rex::getTable('article');
 
-        $exists = rex_sql::factory()->getArray('SHOW TABLES LIKE ?', [rex::getTable('article')]);
-        Assert::false([] === $exists, 'rex_article must still exist');
+        Assert::false(Backend::isSectionDeletable($article), $article . ' must not be deletable');
+        Assert::false(Backend::deleteSection($article), 'deleteSection must refuse a foreign table');
+
+        $exists = rex_sql::factory()->getArray('SHOW TABLES LIKE ?', [$article]);
+        Assert::false([] === $exists, $article . ' must still exist');
     }
 
     /** The addon would lose its storage; the editing page falls back to it. */
